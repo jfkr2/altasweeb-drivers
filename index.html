@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AL-TASWEEB CO. | نظام إدارة وتتبع السائقين</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Cairo', sans-serif; background-color: #0b1120; color: #f8fafc; }
+    .glass-card { background: rgba(30, 41, 59, 0.78); backdrop-filter: blur(12px); border: 1px solid rgba(148, 163, 184, 0.16); }
+    .pulse-dot { animation: pulse 2s infinite; }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(1.25); }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between">
+
+  <!-- Top Navbar -->
+  <header class="bg-slate-900/95 border-b border-slate-800 sticky top-0 z-50">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-700 flex items-center justify-center font-extrabold text-white text-xl shadow-lg">
+          AT
+        </div>
+        <div>
+          <h1 class="font-extrabold text-base sm:text-lg text-white leading-tight">شركة التصويب للحراسات والأمن</h1>
+          <p class="text-xs text-emerald-400 font-semibold">AL-TASWEEB CO. • Watchkeeper Dispatch System</p>
+        </div>
+      </div>
+
+      <!-- Mode Switcher -->
+      <div id="modeSwitcher" class="flex items-center gap-2 bg-slate-800 p-1 rounded-xl border border-slate-700">
+        <button id="btnDriverMode" onclick="switchMode('driver')" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition bg-emerald-600 text-white">
+          بوابة السائق
+        </button>
+        <button id="btnAdminMode" onclick="switchMode('admin')" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition text-slate-300 hover:text-white">
+          لوحة المراقب
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-6xl w-full mx-auto px-4 py-6 flex-1">
+
+    <!-- ==================== DRIVER PORTAL ==================== -->
+    <section id="driverSection" class="max-w-md mx-auto">
+
+      <!-- Driver PIN Screen -->
+      <div id="driverPinCard" class="glass-card rounded-2xl p-6 shadow-2xl text-center">
+        <div class="w-16 h-16 mx-auto mb-4 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-3xl">
+          🔐
+        </div>
+        <h2 class="text-xl font-extrabold text-white mb-1">تسجيل دخول السائقين</h2>
+        <p class="text-sm text-slate-400 mb-5">أدخل رمز الدخول المعتمد من غرفة العمليات</p>
+
+        <input id="driverPinInput" type="password" inputmode="numeric" maxlength="6" placeholder="••••"
+          onkeydown="if(event.key==='Enter') verifyDriverPin()"
+          class="w-full text-center tracking-[0.5em] text-2xl font-extrabold bg-slate-900/90 border border-slate-700 rounded-xl py-3 px-4 text-white focus:outline-none focus:border-emerald-500 mb-4" />
+
+        <button onclick="verifyDriverPin()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 rounded-xl transition shadow-lg">
+          دخول النظام
+        </button>
+        <p id="driverPinError" class="text-rose-400 text-xs mt-3 hidden">رمز الدخول غير صحيح، يرجى المحاولة مرة أخرى.</p>
+      </div>
+
+      <!-- Driver Start Trip Form -->
+      <div id="driverFormCard" class="glass-card rounded-2xl p-6 shadow-2xl hidden">
+        <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-700/80">
+          <div>
+            <h2 class="text-lg font-extrabold text-white">استلام مركبة وبدء واجب</h2>
+            <p class="text-xs text-slate-400">يرجى إدخال بياناتك بدقة قبل التحرك</p>
+          </div>
+          <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+            متصل بالعمليات
+          </span>
+        </div>
+
+        <form id="startTripForm" onsubmit="handleStartTrip(event)" class="space-y-4">
+          <div>
+            <label class="block text-xs font-bold text-slate-300 mb-1.5">اسم السائق الكامل *</label>
+            <input id="driverName" type="text" required placeholder="مثال: علي حسين محمد"
+              class="w-full bg-slate-900/90 border border-slate-700 rounded-xl py-2.5 px-3.5 text-sm text-white focus:outline-none focus:border-emerald-500" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-300 mb-1.5">رقم الهاتف (واتساب) *</label>
+            <input id="driverPhone" type="tel" required placeholder="07700000000" dir="ltr"
+              class="w-full bg-slate-900/90 border border-slate-700 rounded-xl py-2.5 px-3.5 text-sm text-white text-right focus:outline-none focus:border-emerald-500" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-300 mb-1.5">رقم ونوع السيارة (كتابة) *</label>
+            <input id="vehicleNumber" type="text" required placeholder="مثال: 12450 بيك اب تويوتا"
+              class="w-full bg-slate-900/90 border border-slate-700 rounded-xl py-2.5 px-3.5 text-sm text-white focus:outline-none focus:border-emerald-500" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-300 mb-1.5">وجهة الواجب / الموقع *</label>
+            <input id="tripDestination" type="text" required placeholder="مثال: حقل الرميلة الشمالي / شركة بوهاي"
+              class="w-full bg-slate-900/90 border border-slate-700 rounded-xl py-2.5 px-3.5 text-sm text-white focus:outline-none focus:border-emerald-500" />
+          </div>
+
+          <button id="btnStartSubmit" type="submit" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold py-3.5 rounded-xl transition shadow-lg flex items-center justify-center gap-2 mt-2">
+            <span>▶ بدء الرحلة (Start Trip)</span>
+          </button>
+        </form>
+      </div>
+
+      <!-- Driver Active Trip Screen -->
+      <div id="driverActiveCard" class="glass-card rounded-2xl p-6 shadow-2xl hidden border-emerald-500/40">
+        <div class="flex items-center justify-between mb-4">
+          <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-500/20 text-emerald-400">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 pulse-dot"></span>
+            المركبة في عهدتك حالياً (Active)
+          </span>
+          <span id="activeTripTimer" class="font-mono text-sm font-bold text-amber-400 bg-slate-900 px-3 py-1 rounded-lg border border-slate-700">
+            00:00:00
+          </span>
+        </div>
+
+        <div class="bg-slate-900/85 rounded-xl p-4 border border-slate-800 space-y-2.5 mb-5 text-sm">
+          <div class="flex justify-between">
+            <span class="text-slate-400">السائق:</span>
+            <span id="actDriverName" class="font-bold text-white"></span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-slate-400">رقم الهاتف:</span>
+            <span id="actDriverPhone" class="font-bold text-slate-200" dir="ltr"></span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-slate-400">المركبة:</span>
+            <span id="actVehicle" class="font-extrabold text-emerald-400"></span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-slate-400">الوجهة:</span>
+            <span id="actDestination" class="font-semibold text-slate-200"></span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-slate-400">وقت الانطلاق:</span>
+            <span id="actStartTime" class="font-mono text-xs text-slate-300" dir="ltr"></span>
+          </div>
+        </div>
+
+        <button id="btnEndTrip" onclick="handleEndTrip()" class="w-full bg-rose-600 hover:bg-rose-500 text-white font-extrabold py-4 rounded-xl transition shadow-lg text-base flex items-center justify-center gap-2">
+          <span>⏹ إنهاء الرحلة وتسليم المركبة (End / Zero)</span>
+        </button>
+        <p class="text-center text-xs text-slate-400 mt-3">عند الضغط على إنهاء، ستُصفّر عهدتك وتُغلق الرحلة في غرفة العمليات.</p>
+      </div>
+
+    </section>
+
+    <!-- ==================== WATCHKEEPER ADMIN DASHBOARD ==================== -->
+    <section id="adminSection" class="hidden">
+
+      <!-- Admin PIN Screen -->
+      <div id="adminPinCard" class="max-w-md mx-auto glass-card rounded-2xl p-6 shadow-2xl text-center">
+        <div class="w-16 h-16 mx-auto mb-4 rounded-2xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-3xl">
+          🛡️
+        </div>
+        <h2 class="text-xl font-extrabold text-white mb-1">لوحة تحكم المراقب (Watchkeeper)</h2>
+        <p class="text-sm text-slate-400 mb-5">أدخل الرمز السري لغرفة المتابعة</p>
+
+        <input id="adminPinInput" type="password" inputmode="numeric" maxlength="6" placeholder="••••"
+          onkeydown="if(event.key==='Enter') verifyAdminPin()"
+          class="w-full text-center tracking-[0.5em] text-2xl font-extrabold bg-slate-900/90 border border-slate-700 rounded-xl py-3 px-4 text-white focus:outline-none focus:border-amber-500 mb-4" />
+
+        <button onclick="verifyAdminPin()" class="w-full bg-amber-600 hover:bg-amber-500 text-white font-bold py-3 rounded-xl transition shadow-lg">
+          فتح لوحة المتابعة
+        </button>
+        <p id="adminPinError" class="text-rose-400 text-xs mt-3 hidden">رمز المراقب غير صحيح.</p>
+      </div>
+
+      <!-- Admin Main Dashboard -->
+      <div id="adminDashboard" class="hidden space-y-6">
+
+        <!-- Action Toolbar -->
+        <div class="glass-card rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <span class="inline-flex items-center gap-2 text-xs font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/30 px-3 py-1.5 rounded-lg">
+              <span class="w-2 h-2 rounded-full bg-emerald-400 pulse-dot"></span>
+              مزامنة حية مع Google Sheets
+            </span>
+            <span id="lastSyncText" class="text-xs text-slate-400">جاري التحديث...</span>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="fetchTrips(true)" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-white transition">
+              🔄 تحديث الآن
+            </button>
+            <button onclick="copyDriverLink()" class="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-xs font-bold text-white transition">
+              🔗 نسخ رابط السواق (لتحويله QR)
+            </button>
+            <button onclick="exportToExcelCSV()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-extrabold text-white transition shadow-md">
+              📊 تصدير Excel (.csv)
+            </button>
+            <button onclick="openSettingsModal()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-300 transition">
+              ⚙️ الرموز
+            </button>
+          </div>
+        </div>
+
+        <!-- KPI Summary Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div class="glass-card rounded-2xl p-5 border-r-4 border-emerald-500">
+            <p class="text-xs text-slate-400 font-bold mb-1">المركبات بالواجب حالياً (Active)</p>
+            <p id="statActiveCount" class="text-3xl font-extrabold text-emerald-400">0</p>
+          </div>
+          <div class="glass-card rounded-2xl p-5 border-r-4 border-sky-500">
+            <p class="text-xs text-slate-400 font-bold mb-1">الرحلات المكتملة (Zero / Completed)</p>
+            <p id="statCompletedCount" class="text-3xl font-extrabold text-sky-400">0</p>
+          </div>
+          <div class="glass-card rounded-2xl p-5 border-r-4 border-amber-500">
+            <p class="text-xs text-slate-400 font-bold mb-1">إجمالي السجل الكلي</p>
+            <p id="statTotalCount" class="text-3xl font-extrabold text-amber-400">0</p>
+          </div>
+        </div>
+
+        <!-- Active Vehicles Table -->
+        <div class="glass-card rounded-2xl overflow-hidden">
+          <div class="p-4 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2 bg-slate-900/50">
+            <h3 class="font-extrabold text-base text-white flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 pulse-dot"></span>
+              المركبات والسائقون قيد الواجب الآن
+            </h3>
+            <input id="searchInput" type="text" oninput="renderTables()" placeholder="بحث باسم السائق أو رقم السيارة..."
+              class="bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-1.5 text-xs text-white focus:outline-none focus:border-emerald-500 w-full sm:w-64" />
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-right text-sm">
+              <thead class="bg-slate-900/80 text-slate-400 text-xs uppercase">
+                <tr>
+                  <th class="py-3 px-4">المركبة</th>
+                  <th class="py-3 px-4">اسم السائق</th>
+                  <th class="py-3 px-4">الهاتف / تواصل</th>
+                  <th class="py-3 px-4">الوجهة</th>
+                  <th class="py-3 px-4">وقت الخروج</th>
+                  <th class="py-3 px-4">الحالة</th>
+                  <th class="py-3 px-4 text-center">إجراء</th>
+                </tr>
+              </thead>
+              <tbody id="activeTableBody" class="divide-y divide-slate-800">
+                <tr><td colspan="7" class="py-8 text-center text-slate-500 text-xs">جاري تحميل البيانات...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Completed History Table -->
+        <div class="glass-card rounded-2xl overflow-hidden">
+          <div class="p-4 border-b border-slate-800 bg-slate-900/50">
+            <h3 class="font-extrabold text-base text-slate-200">سجل الرحلات المنتهية (Zero / History)</h3>
+          </div>
+          <div class="overflow-x-auto max-h-96">
+            <table class="w-full text-right text-sm">
+              <thead class="bg-slate-900/80 text-slate-400 text-xs">
+                <tr>
+                  <th class="py-3 px-4">المركبة</th>
+                  <th class="py-3 px-4">السائق</th>
+                  <th class="py-3 px-4">الهاتف</th>
+                  <th class="py-3 px-4">الوجهة</th>
+                  <th class="py-3 px-4">وقت الخروج</th>
+                  <th class="py-3 px-4">وقت التسليم (End)</th>
+                  <th class="py-3 px-4">الحالة</th>
+                </tr>
+              </thead>
+              <tbody id="historyTableBody" class="divide-y divide-slate-800 text-slate-300">
+                <tr><td colspan="7" class="py-6 text-center text-slate-500 text-xs">لا توجد رحلات منتهية بعد</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <!-- PIN Settings Modal -->
+  <div id="settingsModal" class="fixed inset-0 bg-black/75 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+    <div class="glass-card rounded-2xl max-w-sm w-full p-6 space-y-4">
+      <h3 class="text-lg font-extrabold text-white">إعدادات رموز الدخول (PIN)</h3>
+      <div>
+        <label class="block text-xs text-slate-400 mb-1">رمز دخول السواقين (الحالي: <span id="lblDriverPin">1234</span>)</label>
+        <input id="newDriverPin" type="text" maxlength="6" placeholder="رمز جديد للسواقين"
+          class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white" />
+      </div>
+      <div>
+        <label class="block text-xs text-slate-400 mb-1">رمز لوحة المراقب (الحالي: <span id="lblAdminPin">0000</span>)</label>
+        <input id="newAdminPin" type="text" maxlength="6" placeholder="رمز جديد للمراقب"
+          class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white" />
+      </div>
+      <div class="flex gap-2 pt-2">
+        <button onclick="savePins()" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2 rounded-xl text-sm">حفظ</button>
+        <button onclick="closeSettingsModal()" class="flex-1 bg-slate-700 hover:bg-slate-600 text-white font-bold py-2 rounded-xl text-sm">إغلاق</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 bg-slate-800 border border-emerald-500/50 text-white px-5 py-3 rounded-xl shadow-2xl text-sm font-bold hidden z-50"></div>
+
+  <!-- Footer -->
+  <footer class="border-t border-slate-800/80 py-4 text-center text-xs text-slate-500">
+    AL-TASWEEB CO. for Guarding & Security • Managed by Watchkeeper: <span class="text-slate-300 font-bold">Eng. Ali Ibrahim</span>
+  </footer>
+
+  <script>
+    // ==================== CONFIGURATION ====================
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzsX39xxnycfWupN9OkF134F7W-MYFGZmkBOUtbTDw40yJlyuqTMTcTo8royMXcnEXtAA/exec";
+
+    let DRIVER_PIN = localStorage.getItem("altasweeb_driver_pin") || "1234";
+    let ADMIN_PIN  = localStorage.getItem("altasweeb_admin_pin")  || "0000";
+    let allTrips   = [];
+    let timerInterval = null;
+    let pollInterval  = null;
+
+    // Check URL mode (?mode=driver hides admin switch for clean driver QR link)
+    window.addEventListener("DOMContentLoaded", () => {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("mode") === "driver") {
+        document.getElementById("modeSwitcher").classList.add("hidden");
+      }
+      restoreActiveDriverSession();
+    });
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.remove("hidden");
+      setTimeout(() => t.classList.add("hidden"), 3200);
+    }
+
+    function formatNow() {
+      const d = new Date();
+      return d.toLocaleString("en-GB", {
+        year: "numeric", month: "2-digit", day: "2-digit",
+        hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: true
+      });
+    }
+
+    // ==================== MODE SWITCHING ====================
+    function switchMode(mode) {
+      const dSec = document.getElementById("driverSection");
+      const aSec = document.getElementById("adminSection");
+      const bDrv = document.getElementById("btnDriverMode");
+      const bAdm = document.getElementById("btnAdminMode");
+
+      if (mode === "driver") {
+        dSec.classList.remove("hidden");
+        aSec.classList.add("hidden");
+        bDrv.className = "px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition bg-emerald-600 text-white";
+        bAdm.className = "px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition text-slate-300 hover:text-white";
+        if (pollInterval) clearInterval(pollInterval);
+      } else {
+        dSec.classList.add("hidden");
+        aSec.classList.remove("hidden");
+        bAdm.className = "px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition bg-amber-600 text-white";
+        bDrv.className = "px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition text-slate-300 hover:text-white";
+      }
+    }
+
+    // ==================== DRIVER LOGIC ====================
+    function verifyDriverPin() {
+      const val = document.getElementById("driverPinInput").value.trim();
+      if (val === DRIVER_PIN) {
+        document.getElementById("driverPinError").classList.add("hidden");
+        document.getElementById("driverPinCard").classList.add("hidden");
+        document.getElementById("driverFormCard").classList.remove("hidden");
+      } else {
+        document.getElementById("driverPinError").classList.remove("hidden");
+      }
+    }
+
+    function restoreActiveDriverSession() {
+      const saved = localStorage.getItem("altasweeb_active_trip");
+      if (saved) {
+        const trip = JSON.parse(saved);
+        document.getElementById("driverPinCard").classList.add("hidden");
+        document.getElementById("driverFormCard").classList.add("hidden");
+        showActiveDriverCard(trip);
+      }
+    }
+
+    async function handleStartTrip(e) {
+      e.preventDefault();
+      const btn = document.getElementById("btnStartSubmit");
+      btn.disabled = true;
+      btn.innerHTML = "⏳ جاري الإرسال لغرفة العمليات...";
+
+      const trip = {
+        action: "start",
+        id: "TRP-" + Date.now(),
+        driverName: document.getElementById("driverName").value.trim(),
+        phone: document.getElementById("driverPhone").value.trim(),
+        vehicle: document.getElementById("vehicleNumber").value.trim(),
+        destination: document.getElementById("tripDestination").value.trim(),
+        startTime: formatNow(),
+        startedAtMs: Date.now()
+      };
+
+      try {
+        await fetch(SCRIPT_URL, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(trip)
+        });
+
+        localStorage.setItem("altasweeb_active_trip", JSON.stringify(trip));
+        document.getElementById("driverFormCard").classList.add("hidden");
+        showActiveDriverCard(trip);
+        showToast("✅ تم تسجيل استلام المركبة وإرسالها للمراقب");
+      } catch (err) {
+        alert("حدث خطأ في الاتصال بالإنترنت، يرجى المحاولة مرة أخرى.");
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = "<span>▶ بدء الرحلة (Start Trip)</span>";
+      }
+    }
+
+    function showActiveDriverCard(trip) {
+      document.getElementById("driverActiveCard").classList.remove("hidden");
+      document.getElementById("actDriverName").textContent = trip.driverName;
+      document.getElementById("actDriverPhone").textContent = trip.phone;
+      document.getElementById("actVehicle").textContent = trip.vehicle;
+      document.getElementById("actDestination").textContent = trip.destination;
+      document.getElementById("actStartTime").textContent = trip.startTime;
+
+      if (timerInterval) clearInterval(timerInterval);
+      const startMs = trip.startedAtMs || Date.now();
+      timerInterval = setInterval(() => {
+        const diff = Math.floor((Date.now() - startMs) / 1000);
+        const h = String(Math.floor(diff / 3600)).padStart(2, "0");
+        const m = String(Math.floor((diff % 3600) / 60)).padStart(2, "0");
+        const s = String(diff % 60).padStart(2, "0");
+        document.getElementById("activeTripTimer").textContent = `${h}:${m}:${s}`;
+      }, 1000);
+    }
+
+    async function handleEndTrip() {
+      const saved = localStorage.getItem("altasweeb_active_trip");
+      if (!saved) return;
+      const trip = JSON.parse(saved);
+
+      const btn = document.getElementById("btnEndTrip");
+      btn.disabled = true;
+      btn.innerHTML = "⏳ جاري إنهاء الرحلة وتصفير العهدة...";
+
+      try {
+        await fetch(SCRIPT_URL, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({
+            action: "end",
+            id: trip.id,
+            endTime: formatNow()
+          })
+        });
+
+        localStorage.removeItem("altasweeb_active_trip");
+        if (timerInterval) clearInterval(timerInterval);
+        document.getElementById("startTripForm").reset();
+        document.getElementById("driverActiveCard").classList.add("hidden");
+        document.getElementById("driverFormCard").classList.remove("hidden");
+        showToast("✅ تم إنهاء الرحلة وتصفير المركبة بنجاح");
+      } catch (err) {
+        alert("تعذر الاتصال بالخادم، حاول مرة أخرى.");
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = "<span>⏹ إنهاء الرحلة وتسليم المركبة (End / Zero)</span>";
+      }
+    }
+
+    // ==================== WATCHKEEPER ADMIN LOGIC ====================
+    function verifyAdminPin() {
+      const val = document.getElementById("adminPinInput").value.trim();
+      if (val === ADMIN_PIN) {
+        document.getElementById("adminPinError").classList.add("hidden");
+        document.getElementById("adminPinCard").classList.add("hidden");
+        document.getElementById("adminDashboard").classList.remove("hidden");
+        fetchTrips(true);
+        if (pollInterval) clearInterval(pollInterval);
+        pollInterval = setInterval(() => fetchTrips(false), 6000);
+      } else {
+        document.getElementById("adminPinError").classList.remove("hidden");
+      }
+    }
+
+    async function fetchTrips(manual = false) {
+      try {
+        const res = await fetch(SCRIPT_URL + "?t=" + Date.now());
+        const data = await res.json();
+        allTrips = Array.isArray(data) ? data.reverse() : [];
+        renderTables();
+        document.getElementById("lastSyncText").textContent = "آخر تحديث: " + new Date().toLocaleTimeString("en-GB");
+        if (manual) showToast("🔄 تم تحديث البيانات من Google Sheets");
+      } catch (e) {
+        document.getElementById("lastSyncText").textContent = "تعذر التحديث التلقائي";
+      }
+    }
+
+    function renderTables() {
+      const q = (document.getElementById("searchInput").value || "").toLowerCase().trim();
+      const filtered = allTrips.filter(t =>
+        (t.driverName || "").toLowerCase().includes(q) ||
+        (t.vehicle || "").toLowerCase().includes(q) ||
+        (t.phone || "").toLowerCase().includes(q) ||
+        (t.destination || "").toLowerCase().includes(q)
+      );
+
+      const active = filtered.filter(t => t.status === "ACTIVE");
+      const completed = filtered.filter(t => t.status !== "ACTIVE");
+
+      document.getElementById("statActiveCount").textContent = allTrips.filter(t => t.status === "ACTIVE").length;
+      document.getElementById("statCompletedCount").textContent = allTrips.filter(t => t.status !== "ACTIVE").length;
+      document.getElementById("statTotalCount").textContent = allTrips.length;
+
+      // Render Active Table
+      const activeBody = document.getElementById("activeTableBody");
+      if (active.length === 0) {
+        activeBody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-slate-500 text-xs">لا توجد مركبات في الواجب حالياً (جميع المركبات Zero)</td></tr>`;
+      } else {
+        activeBody.innerHTML = active.map(t => {
+          const cleanPhone = (t.phone || "").replace(/[^0-9]/g, "");
+          const waPhone = cleanPhone.startsWith("0") ? "964" + cleanPhone.slice(1) : cleanPhone;
+          return `
+            <tr class="hover:bg-slate-800/40 transition">
+              <td class="py-3.5 px-4 font-extrabold text-emerald-400">${escapeHtml(t.vehicle)}</td>
+              <td class="py-3.5 px-4 font-bold text-white">${escapeHtml(t.driverName)}</td>
+              <td class="py-3.5 px-4">
+                <div class="flex items-center gap-2">
+                  <span class="font-mono text-xs text-slate-300" dir="ltr">${escapeHtml(t.phone)}</span>
+                  <a href="tel:${escapeHtml(t.phone)}" class="px-2 py-1 rounded bg-slate-700 hover:bg-slate-600 text-xs" title="اتصال">📞</a>
+                  <a href="https://wa.me/${waPhone}" target="_blank" class="px-2 py-1 rounded bg-emerald-700/60 hover:bg-emerald-600 text-xs" title="واتساب">💬</a>
+                </div>
+              </td>
+              <td class="py-3.5 px-4 text-slate-300 text-xs">${escapeHtml(t.destination)}</td>
+              <td class="py-3.5 px-4 font-mono text-xs text-slate-400" dir="ltr">${escapeHtml(t.startTime)}</td>
+              <td class="py-3.5 px-4">
+                <span class="px-2.5 py-1 rounded-full text-xs font-extrabold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+                  ACTIVE
+                </span>
+              </td>
+              <td class="py-3.5 px-4 text-center">
+                <button onclick="forceEndTrip('${escapeHtml(t.id)}')" class="px-3 py-1.5 rounded-lg bg-rose-600/80 hover:bg-rose-600 text-white text-xs font-bold transition">
+                  إنهاء (Zero)
+                </button>
+              </td>
+            </tr>
+          `;
+        }).join("");
+      }
+
+      // Render History Table
+      const histBody = document.getElementById("historyTableBody");
+      if (completed.length === 0) {
+        histBody.innerHTML = `<tr><td colspan="7" class="py-6 text-center text-slate-500 text-xs">لا توجد رحلات منتهية مسجلة</td></tr>`;
+      } else {
+        histBody.innerHTML = completed.map(t => `
+          <tr class="hover:bg-slate-800/30">
+            <td class="py-3 px-4 font-bold text-slate-200">${escapeHtml(t.vehicle)}</td>
+            <td class="py-3 px-4">${escapeHtml(t.driverName)}</td>
+            <td class="py-3 px-4 font-mono text-xs" dir="ltr">${escapeHtml(t.phone)}</td>
+            <td class="py-3 px-4 text-xs">${escapeHtml(t.destination)}</td>
+            <td class="py-3 px-4 font-mono text-xs text-slate-400" dir="ltr">${escapeHtml(t.startTime)}</td>
+            <td class="py-3 px-4 font-mono text-xs text-slate-400" dir="ltr">${escapeHtml(t.endTime || "-")}</td>
+            <td class="py-3 px-4">
+              <span class="px-2 py-0.5 rounded text-xs font-bold bg-slate-700 text-slate-300">ZERO / DONE</span>
+            </td>
+          </tr>
+        `).join("");
+      }
+    }
+
+    async function forceEndTrip(tripId) {
+      if (!confirm("هل تريد إنهاء رحلة هذا السائق وتصفير عهدته يدوياً؟")) return;
+      try {
+        await fetch(SCRIPT_URL, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({
+            action: "end",
+            id: tripId,
+            endTime: formatNow()
+          })
+        });
+        showToast("✅ تم تصفير المركبة، جاري تحديث الجدول...");
+        setTimeout(() => fetchTrips(false), 1500);
+      } catch (e) {
+        alert("حدث خطأ أثناء التحديث.");
+      }
+    }
+
+    // ==================== EXPORT TO EXCEL (UTF-8 BOM CSV) ====================
+    function exportToExcelCSV() {
+      if (!allTrips || allTrips.length === 0) {
+        showToast("⚠️ لا توجد بيانات لتصديرها حالياً");
+        return;
+      }
+
+      const headers = ["رقم الرحلة", "اسم السائق", "رقم الهاتف", "رقم المركبة", "الوجهة", "وقت الانطلاق", "وقت التسليم", "الحالة"];
+      const rows = allTrips.map(t => [
+        t.id || "",
+        t.driverName || "",
+        t.phone || "",
+        t.vehicle || "",
+        t.destination || "",
+        t.startTime || "",
+        t.endTime || "-",
+        t.status === "ACTIVE" ? "قيد الواجب (ACTIVE)" : "منتهية (ZERO)"
+      ]);
+
+      const escapeCSV = (val) => `"${String(val).replace(/"/g, '""')}"`;
+      const csvLines = [
+        headers.map(escapeCSV).join(","),
+        ...rows.map(r => r.map(escapeCSV).join(","))
+      ];
+
+      // Add UTF-8 BOM so Microsoft Excel renders Arabic cleanly without garbled symbols
+      const BOM = "﻿";
+      const blob = new Blob([BOM + csvLines.join("
+")], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+
+      const a = document.createElement("a");
+      const today = new Date().toISOString().slice(0, 10);
+      a.href = url;
+      a.download = `AL-TASWEEB_Drivers_Report_${today}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+
+      showToast("📊 تم تصدير ملف Excel بنجاح!");
+    }
+
+    // ==================== COPY DRIVER QR LINK & SETTINGS ====================
+    function copyDriverLink() {
+      const baseUrl = window.location.origin + window.location.pathname;
+      const driverUrl = baseUrl + "?mode=driver";
+      navigator.clipboard.writeText(driverUrl).then(() => {
+        showToast("🔗 تم نسخ رابط بوابة السواق! حوله إلى QR Code");
+      }).catch(() => {
+        prompt("انسخ هذا الرابط وحوله إلى QR Code:", driverUrl);
+      });
+    }
+
+    function openSettingsModal() {
+      document.getElementById("lblDriverPin").textContent = DRIVER_PIN;
+      document.getElementById("lblAdminPin").textContent = ADMIN_PIN;
+      document.getElementById("settingsModal").classList.remove("hidden");
+      document.getElementById("settingsModal").classList.add("flex");
+    }
+
+    function closeSettingsModal() {
+      document.getElementById("settingsModal").classList.add("hidden");
+      document.getElementById("settingsModal").classList.remove("flex");
+    }
+
+    function savePins() {
+      const d = document.getElementById("newDriverPin").value.trim();
+      const a = document.getElementById("newAdminPin").value.trim();
+      if (d) { DRIVER_PIN = d; localStorage.setItem("altasweeb_driver_pin", d); }
+      if (a) { ADMIN_PIN  = a; localStorage.setItem("altasweeb_admin_pin", a); }
+      closeSettingsModal();
+      showToast("✅ تم حفظ الرموز الجديدة");
+    }
+
+    function escapeHtml(str) {
+      return String(str || "").replace(/[&<>"']/g, m => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[m]));
+    }
+  </script>
+</body>
+</html>
