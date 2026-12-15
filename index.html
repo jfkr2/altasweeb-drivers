@@ -25,6 +25,7 @@
     body {
       margin: 0; background: var(--bg); color: var(--text);
       min-height: 100vh; padding-bottom: 40px;
+      display: flex; flex-direction: column;
     }
 
     header {
@@ -51,7 +52,7 @@
     }
     .nav-btn.active { background: var(--primary); color: #fff; }
 
-    .container { max-width: 1050px; margin: 24px auto; padding: 0 16px; }
+    .container { max-width: 1050px; width: 100%; margin: 24px auto; padding: 0 16px; flex: 1; }
     .card {
       background: var(--card); border: 1px solid var(--border);
       border-radius: 16px; padding: 20px; margin-bottom: 20px;
@@ -386,6 +387,10 @@
     </div>
   </div>
 </div>
+
+<footer dir="ltr" style="text-align: center; padding: 24px 16px; margin-top: 30px; color: #94a3b8; font-size: 13px; letter-spacing: 0.3px;">
+  AL-TASWEEB CO. for Guarding &amp; Security &bull; Managed by Watchkeeper: <strong style="color: #fbbf24; font-weight: 800;">Eng. Ali Ibrahim</strong>
+</footer>
 
 <div class="toast" id="toastMsg"></div>
 
