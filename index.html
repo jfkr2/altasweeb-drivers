@@ -241,21 +241,55 @@
           <button class="btn btn-outline btn-sm" onclick="clearSavedDriversOnly()">مسح حقول السائقين</button>
         </div>
 
-        <div style="max-width: 260px;">
-          <label>عدد السائقين التابعين لك في هذا الواجب</label>
-          <select id="driverCount" onchange="renderDriverInputs()">
-            <option value="1">1 سائق</option>
-            <option value="2" selected>2 سائقين</option>
-            <option value="3">3 سائقين</option>
-            <option value="4">4 سائقين</option>
-            <option value="5">5 سائقين</option>
-            <option value="6">6 سائقين</option>
-          </select>
+        <div class="grid-2" style="align-items: end;">
+          <div>
+            <label>عدد السائقين التابعين لك في هذا الواجب (1 إلى 25)</label>
+            <select id="driverCount" onchange="handleDriverCountChange()">
+              <option value="1">1 سائق</option>
+              <option value="2" selected>2 سائقين</option>
+              <option value="3">3 سائقين</option>
+              <option value="4">4 سائقين</option>
+              <option value="5">5 سائقين</option>
+              <option value="6">6 سائقين</option>
+              <option value="7">7 سائقين</option>
+              <option value="8">8 سائقين</option>
+              <option value="9">9 سائقين</option>
+              <option value="10">10 سائقين</option>
+              <option value="11">11 سائق</option>
+              <option value="12">12 سائق</option>
+              <option value="13">13 سائق</option>
+              <option value="14">14 سائق</option>
+              <option value="15">15 سائق</option>
+              <option value="16">16 سائق</option>
+              <option value="17">17 سائق</option>
+              <option value="18">18 سائق</option>
+              <option value="19">19 سائق</option>
+              <option value="20">20 سائق</option>
+              <option value="21">21 سائق</option>
+              <option value="22">22 سائق</option>
+              <option value="23">23 سائق</option>
+              <option value="24">24 سائق</option>
+              <option value="25">25 سائق</option>
+              <option value="custom">➕ إضافة مركبات أخرى (تحديد عدد مخصص)...</option>
+            </select>
+          </div>
+
+          <div id="customDriverCountBox" class="hidden">
+            <label>اكتب العدد الكلي للمركبات / السائقين (مثال: 40 أو 87)</label>
+            <div style="display: flex; gap: 8px;">
+              <input type="number" id="customDriverCountInput" min="1" max="500" placeholder="اكتب العدد هنا..." onkeyup="if(event.key==='Enter') applyCustomDriverCount()" />
+              <button class="btn btn-primary" type="button" onclick="applyCustomDriverCount()">تطبيق العدد</button>
+            </div>
+          </div>
         </div>
 
         <div id="driversInputsContainer"></div>
 
-        <button class="btn btn-success" id="startBtn" style="width: 100%; margin-top: 20px; padding: 13px; font-size: 16px;" onclick="submitStartTrip()">
+        <div style="margin-top: 14px; text-align: left;">
+          <button class="btn btn-outline btn-sm" type="button" onclick="addOneMoreDriver()">➕ إضافة سائق آخر (+1)</button>
+        </div>
+
+        <button class="btn btn-success" id="startBtn" style="width: 100%; margin-top: 18px; padding: 13px; font-size: 16px;" onclick="submitStartTrip()">
           🚀 بدء النشاط وإرسال للمراقب
         </button>
       </div>
@@ -404,6 +438,7 @@
   let myActiveTrip = JSON.parse(localStorage.getItem("altasweeb_my_trip") || "null");
   let isMonitorUnlocked = sessionStorage.getItem("altasweeb_monitor_ok") === "1";
   let refreshInterval = null;
+  let currentDriverSlotsCount = 2;
 
   window.onload = () => {
     checkLeaderAuthUI();
@@ -500,18 +535,93 @@
     const savedKey = `altasweeb_drivers_${currentLeader.leaderId}`;
     const savedDrivers = JSON.parse(localStorage.getItem(savedKey) || "[]");
     if (savedDrivers.length) {
-      document.getElementById("driverCount").value = savedDrivers.length;
+      setDriverCountUI(savedDrivers.length);
+    } else {
+      setDriverCountUI(2);
     }
-    renderDriverInputs();
+    renderDriverInputs(savedDrivers);
     checkMyActiveTripUI();
   }
 
-  function renderDriverInputs() {
+  function setDriverCountUI(count) {
+    currentDriverSlotsCount = count;
+    const select = document.getElementById("driverCount");
+    const customBox = document.getElementById("customDriverCountBox");
+    const customInput = document.getElementById("customDriverCountInput");
+
+    if (count <= 25) {
+      select.value = String(count);
+      customBox.classList.add("hidden");
+    } else {
+      select.value = "custom";
+      customBox.classList.remove("hidden");
+      customInput.value = count;
+    }
+  }
+
+  function handleDriverCountChange() {
+    const val = document.getElementById("driverCount").value;
+    const customBox = document.getElementById("customDriverCountBox");
+
+    if (val === "custom") {
+      customBox.classList.remove("hidden");
+      document.getElementById("customDriverCountInput").focus();
+      return;
+    }
+
+    customBox.classList.add("hidden");
+    const newCount = parseInt(val);
+    const currentData = collectCurrentTypedDrivers();
+    currentDriverSlotsCount = newCount;
+    renderDriverInputs(currentData);
+  }
+
+  function applyCustomDriverCount() {
+    const raw = parseInt(document.getElementById("customDriverCountInput").value);
+    if (!raw || raw < 1) {
+      alert("يرجى كتابة رقم صحيح أكبر من 0.");
+      return;
+    }
+    if (raw > 500) {
+      alert("الحد الأقصى في المرة الواحدة 500 مركبة.");
+      return;
+    }
+    const currentData = collectCurrentTypedDrivers();
+    currentDriverSlotsCount = raw;
+    renderDriverInputs(currentData);
+    showToast(`✅ تم تجهيز ${raw} خانة للسائقين والمركبات`);
+  }
+
+  function addOneMoreDriver() {
+    const currentData = collectCurrentTypedDrivers();
+    const nextCount = currentDriverSlotsCount + 1;
+    setDriverCountUI(nextCount);
+    renderDriverInputs(currentData);
+  }
+
+  function collectCurrentTypedDrivers() {
+    const names = document.querySelectorAll(".drv-name");
+    const phones = document.querySelectorAll(".drv-phone");
+    const plates = document.querySelectorAll(".drv-plate");
+    const dests = document.querySelectorAll(".drv-dest");
+    const list = [];
+    for (let i = 0; i < names.length; i++) {
+      list.push({
+        name: names[i].value,
+        phone: phones[i].value,
+        plate: plates[i].value,
+        dest: dests[i].value
+      });
+    }
+    return list;
+  }
+
+  function renderDriverInputs(prefillList = null) {
     if (!currentLeader) return;
-    const count = parseInt(document.getElementById("driverCount").value);
+    const count = currentDriverSlotsCount;
     const container = document.getElementById("driversInputsContainer");
     const savedKey = `altasweeb_drivers_${currentLeader.leaderId}`;
-    const savedDrivers = JSON.parse(localStorage.getItem(savedKey) || "[]");
+    const savedDrivers = prefillList || JSON.parse(localStorage.getItem(savedKey) || "[]");
 
     let html = "";
     for (let i = 0; i < count; i++) {
@@ -548,7 +658,8 @@
   function clearSavedDriversOnly() {
     if (!currentLeader) return;
     localStorage.removeItem(`altasweeb_drivers_${currentLeader.leaderId}`);
-    renderDriverInputs();
+    setDriverCountUI(2);
+    renderDriverInputs([]);
     showToast("تم مسح حقول السائقين");
   }
 
