@@ -314,10 +314,11 @@
       
       <div class="card" style="padding: 14px 18px;">
         <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;">
-          <input type="text" id="searchInput" style="max-width: 360px;" placeholder="🔍 ابحث برقم سيارة، اسم تيم ليدر، سائق، أو وجهة..." oninput="renderMonitorData()" />
+          <input type="text" id="searchInput" style="max-width: 340px;" placeholder="🔍 ابحث برقم سيارة، اسم تيم ليدر، سائق، أو وجهة..." oninput="renderMonitorData()" />
           <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center;">
             <span class="pill pill-active" id="activeCountBadge">0 فرق نشطة</span>
             <span class="pill pill-info" id="leadersCountBadge">0 تيم ليدر مسجل</span>
+            <button class="btn btn-outline btn-sm" id="soundToggleBtn" onclick="toggleSoundAlert()" title="تفعيل أو كتم التنبيه الصوتي">🔔 الصوت: مفعّل</button>
             <button class="btn btn-outline btn-sm" onclick="fetchAllTrips(true)">🔄 تحديث</button>
             <button class="btn btn-outline btn-sm" onclick="toggleLeadersManager()">👥 إدارة التيم ليدرز</button>
             <button class="btn btn-danger btn-sm" onclick="logoutMonitor()">🔒 قفل</button>
@@ -440,7 +441,84 @@
   let refreshInterval = null;
   let currentDriverSlotsCount = 2;
 
+  // إعدادات التنبيه الصوتي للمراقب
+  let soundEnabled = localStorage.getItem("altasweeb_sound") !== "0";
+  let knownActiveTripIds = null;
+  let audioCtx = null;
+
+  function initAudioContext() {
+    if (!audioCtx) {
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (AudioContextClass) audioCtx = new AudioContextClass();
+    }
+    if (audioCtx && audioCtx.state === "suspended") {
+      audioCtx.resume();
+    }
+  }
+
+  // type: 'start' لنغمة انطلاق فريق جديد | 'end' لنغمة إنهاء نشاط
+  function playAlertTone(type = "start") {
+    if (!soundEnabled) return;
+    try {
+      initAudioContext();
+      if (!audioCtx) return;
+
+      const now = audioCtx.currentTime;
+      const osc1 = audioCtx.createOscillator();
+      const osc2 = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+
+      osc1.type = "sine";
+      osc2.type = "sine";
+
+      if (type === "start") {
+        // نغمة صاعدة واضحة لانطلاق فريق جديد
+        osc1.frequency.setValueAtTime(587.33, now);       // D5
+        osc2.frequency.setValueAtTime(880.00, now + 0.16); // A5
+      } else {
+        // نغمة هابطة خفيفة لإنهاء نشاط
+        osc1.frequency.setValueAtTime(659.25, now);       // E5
+        osc2.frequency.setValueAtTime(440.00, now + 0.16); // A4
+      }
+
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.exponentialRampToValueAtTime(0.22, now + 0.03);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+
+      osc1.connect(gain);
+      osc2.connect(gain);
+      gain.connect(audioCtx.destination);
+
+      osc1.start(now);
+      osc1.stop(now + 0.16);
+      osc2.start(now + 0.16);
+      osc2.stop(now + 0.45);
+    } catch (e) {
+      console.warn("Audio alert skipped:", e);
+    }
+  }
+
+  function updateSoundButtonUI() {
+    const btn = document.getElementById("soundToggleBtn");
+    if (!btn) return;
+    btn.textContent = soundEnabled ? "🔔 الصوت: مفعّل" : "🔕 الصوت: مكتوم";
+    btn.style.borderColor = soundEnabled ? "var(--success)" : "var(--border)";
+  }
+
+  function toggleSoundAlert() {
+    soundEnabled = !soundEnabled;
+    localStorage.setItem("altasweeb_sound", soundEnabled ? "1" : "0");
+    updateSoundButtonUI();
+    if (soundEnabled) {
+      playAlertTone("start");
+      showToast("🔔 تم تفعيل التنبيه الصوتي للمراقب");
+    } else {
+      showToast("🔕 تم كتم التنبيه الصوتي");
+    }
+  }
+
   window.onload = () => {
+    updateSoundButtonUI();
     checkLeaderAuthUI();
     checkMonitorAuthUI();
     setInterval(updateTimers, 1000);
@@ -450,7 +528,7 @@
     const t = document.getElementById("toastMsg");
     t.textContent = msg;
     t.style.display = "block";
-    setTimeout(() => { t.style.display = "none"; }, 3000);
+    setTimeout(() => { t.style.display = "none"; }, 3500);
   }
 
   function switchTab(tab) {
@@ -766,6 +844,7 @@
   function loginMonitor() {
     const pin = document.getElementById("monitorPinInput").value.trim();
     if (pin === MONITOR_PIN) {
+      initAudioContext(); // تفعيل محرك الصوت مع نقرة الدخول
       isMonitorUnlocked = true;
       sessionStorage.setItem("altasweeb_monitor_ok", "1");
       document.getElementById("monitorPinInput").value = "";
@@ -778,6 +857,7 @@
 
   function logoutMonitor() {
     isMonitorUnlocked = false;
+    knownActiveTripIds = null;
     sessionStorage.removeItem("altasweeb_monitor_ok");
     if (refreshInterval) { clearInterval(refreshInterval); refreshInterval = null; }
     checkMonitorAuthUI();
@@ -793,6 +873,7 @@
     }
     loginCard.classList.add("hidden");
     dash.classList.remove("hidden");
+    updateSoundButtonUI();
     fetchAllTrips(true);
     if (!refreshInterval) {
       refreshInterval = setInterval(() => fetchAllTrips(false), 15000);
@@ -811,7 +892,26 @@
       const res = await fetch(`${SCRIPT_URL}?action=getAll`);
       const data = await res.json();
       if (data.success) {
-        allTrips = data.trips || [];
+        const fetchedTrips = data.trips || [];
+        const currentActive = fetchedTrips.filter(t => t.status === "ACTIVE");
+        const currentActiveIds = new Set(currentActive.map(t => t.tripId));
+
+        // التحقق من وجود فريق جديد انطلق أو أنهى نشاطه لإطلاق التنبيه الصوتي
+        if (knownActiveTripIds !== null) {
+          const newlyStarted = currentActive.filter(t => !knownActiveTripIds.has(t.tripId));
+          const newlyEnded = Array.from(knownActiveTripIds).filter(id => !currentActiveIds.has(id));
+
+          if (newlyStarted.length > 0) {
+            playAlertTone("start");
+            showToast(`🔔 انطلاق فريق جديد: ${newlyStarted[0].leaderName}`);
+          } else if (newlyEnded.length > 0) {
+            playAlertTone("end");
+            showToast("🏁 تم إنهاء نشاط أحد الفرق ووصوله");
+          }
+        }
+        knownActiveTripIds = currentActiveIds;
+
+        allTrips = fetchedTrips;
         allLeaders = data.leaders || [];
         renderLeadersTable();
         renderMonitorData();
