@@ -188,7 +188,10 @@
         <strong id="leaderNameDisplay" style="font-size:18px;color:var(--navy);"></strong>
         <div style="font-size:12.5px;color:#64748b;">بوابة القائد الميداني</div>
       </div>
-      <span id="leaderSyncStatus" class="badge b-active">متصل لحظياً</span>
+      <div class="btn-group">
+        <span id="leaderSyncStatus" class="badge b-active">متصل لحظياً</span>
+        <button type="button" class="btn btn-outline btn-sm" onclick="refreshData(true)">🔄 تحديث</button>
+      </div>
     </div>
 
     <div id="leaderActiveTripCard" class="card hidden"></div>
@@ -327,6 +330,7 @@
   // ====== الإعدادات الأساسية ======
   const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzgFDqBk4QzsoiKrSZvQ-6IfDg4TgR4AT-Rkuho43sasGs6FYatS3L6G4vSsv6LGL7hZA/exec";
   const ADMIN_PASS = "9090"; // ← غيّر هذا الرمز لرمز الواتش كيبر الخاص بك قبل الحفظ
+  const DRAFT_KEY = "altasweeb_leader_draft";
 
   // البنود الـ 34 الكاملة من استمارة شركة التصويب
   const SAFETY_ITEMS = [
@@ -477,6 +481,7 @@
       document.getElementById("leaderNameDisplay").textContent = "مرحباً، " + currentUser.name;
       if (!document.querySelector(".driver-box")) addDriverRow();
       renderSafetyList();
+      loadLeaderDraft();
     }
     refreshData(true);
     pollTimer = setInterval(() => refreshData(false), 7000);
@@ -533,7 +538,7 @@
         <strong>🚗 سائق / مركبة رقم ${idx + 1}</strong>
         <div class="btn-group">
           ${idx > 0 ? `<button type="button" class="btn btn-outline btn-sm" onclick="copyPrevRoute(this)">📍 نفس المسار السابق</button>` : ""}
-          ${idx > 0 ? `<button type="button" class="btn btn-red btn-sm" onclick="this.closest('.driver-box').remove()">حذف</button>` : ""}
+          ${idx > 0 ? `<button type="button" class="btn btn-red btn-sm" onclick="this.closest('.driver-box').remove(); saveLeaderDraft();">حذف</button>` : ""}
         </div>
       </div>
       <div class="grid-2">
@@ -553,6 +558,7 @@
     if (!prev) return;
     box.querySelector(".d-from").value = prev.querySelector(".d-from").value;
     box.querySelector(".d-to").value = prev.querySelector(".d-to").value;
+    saveLeaderDraft();
   }
 
   function renderSafetyList() {
@@ -560,7 +566,7 @@
     if (el.children.length > 0) return;
     el.innerHTML = SAFETY_ITEMS.map(item => `
       <label class="safety-item">
-        <input type="checkbox" class="safety-check" data-name="${item.ar}" onchange="updateSafetyBadge()" />
+        <input type="checkbox" class="safety-check" data-name="${item.ar}" onchange="updateSafetyBadge(); saveLeaderDraft();" />
         <div class="safety-icon">${item.icon}</div>
         <div style="flex:1;">
           <div style="font-weight:700;color:var(--navy);">${item.id}. ${item.ar} <small style="color:#64748b;">(${item.en})</small></div>
@@ -576,6 +582,7 @@
   function setAllSafety(state) {
     document.querySelectorAll(".safety-check").forEach(cb => cb.checked = state);
     updateSafetyBadge();
+    saveLeaderDraft();
   }
   function updateSafetyBadge() {
     const all = document.querySelectorAll(".safety-check");
@@ -627,6 +634,7 @@
         document.getElementById("driversContainer").innerHTML = "";
         addDriverRow();
         setAllSafety(false);
+        localStorage.removeItem(DRAFT_KEY);
         await refreshData(true);
       } else {
         alert("⚠️ تعذّر إرسال الطلب: " + (res.message || "خطأ غير معروف"));
@@ -931,6 +939,60 @@
     const fileName = onlySelected ? "AlTasweeb_Selected_Report.xlsx" : "AlTasweeb_Full_Report.xlsx";
     XLSX.writeFile(wb, fileName);
   }
+
+  // ====== حفظ مسودة التيم ليدر تلقائياً حتى لا تضيع عند التحديث ======
+  function saveLeaderDraft() {
+    if (!currentUser || currentUser.role !== "LEADER") return;
+    const drivers = [];
+    document.querySelectorAll("#driversContainer .driver-box").forEach(box => {
+      drivers.push({
+        name: box.querySelector(".d-name").value,
+        plate: box.querySelector(".d-plate").value,
+        phone: box.querySelector(".d-phone").value,
+        from: box.querySelector(".d-from").value,
+        to: box.querySelector(".d-to").value
+      });
+    });
+    const safetyChecked = [];
+    document.querySelectorAll(".safety-check:checked").forEach(cb => {
+      safetyChecked.push(cb.dataset.name);
+    });
+    localStorage.setItem(DRAFT_KEY, JSON.stringify({ drivers, safetyChecked }));
+  }
+
+  function loadLeaderDraft() {
+    const raw = localStorage.getItem(DRAFT_KEY);
+    if (!raw) return;
+    try {
+      const draft = JSON.parse(raw);
+      if (Array.isArray(draft.drivers) && draft.drivers.length > 0) {
+        const container = document.getElementById("driversContainer");
+        container.innerHTML = "";
+        draft.drivers.forEach((d) => {
+          addDriverRow();
+          const box = container.lastElementChild;
+          box.querySelector(".d-name").value = d.name || "";
+          box.querySelector(".d-plate").value = d.plate || "";
+          box.querySelector(".d-phone").value = d.phone || "";
+          box.querySelector(".d-from").value = d.from || "";
+          box.querySelector(".d-to").value = d.to || "";
+        });
+      }
+      if (Array.isArray(draft.safetyChecked)) {
+        document.querySelectorAll(".safety-check").forEach(cb => {
+          cb.checked = draft.safetyChecked.includes(cb.dataset.name);
+        });
+        updateSafetyBadge();
+      }
+    } catch (e) {}
+  }
+
+  document.addEventListener("input", (e) => {
+    if (e.target.closest("#leaderNewTripCard")) saveLeaderDraft();
+  });
+  document.addEventListener("change", (e) => {
+    if (e.target.closest("#leaderNewTripCard")) saveLeaderDraft();
+  });
 
   window.onload = () => {
     const saved = localStorage.getItem("altasweeb_user");
