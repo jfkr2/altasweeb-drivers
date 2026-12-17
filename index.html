@@ -37,6 +37,7 @@
       border: none; border-radius: 8px; padding: 10px 16px;
       font-weight: 700; cursor: pointer; font-size: 14px; transition: .2s;
     }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
     .btn-gold { background: var(--gold); color: #fff; }
     .btn-gold:hover { background: var(--gold-dark); }
     .btn-navy { background: var(--navy); color: #fff; }
@@ -83,7 +84,7 @@
       width: 40px; height: 40px; border-radius: 8px; background: #fef3c7;
       display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0;
     }
-    .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; align-items: center; }
     .tab-btn {
       padding: 9px 14px; border-radius: 8px; border: 1px solid var(--border);
       background: #fff; cursor: pointer; font-weight: 700;
@@ -123,7 +124,7 @@
     <h2 style="color:var(--navy);margin-top:0;">تسجيل الدخول للنظام</h2>
     <p style="font-size:13px;color:#64748b;">أدخل الرمز الخاص بك (تيم ليدر أو مراقب Watchkeeper)</p>
     <input id="loginCode" type="password" placeholder="أدخل الرمز السري..." style="text-align:center;font-size:18px;letter-spacing:3px;margin-bottom:12px;" />
-    <button class="btn btn-gold" style="width:100%;" onclick="handleLogin()">دخول</button>
+    <button id="loginBtn" class="btn btn-gold" style="width:100%;" onclick="handleLogin()">دخول</button>
     <p id="loginMsg" style="color:var(--red);font-size:13px;margin-top:10px;"></p>
   </div>
 
@@ -160,7 +161,7 @@
         </div>
       </div>
 
-      <button class="btn btn-gold" style="width:100%;font-size:16px;" onclick="submitForApproval()">
+      <button id="submitApprovalBtn" class="btn btn-gold" style="width:100%;font-size:16px;" onclick="submitForApproval()">
         إرسال طلب تحقق وموافقة إلى غرفة المراقبة
       </button>
     </div>
@@ -173,6 +174,7 @@
       <button class="tab-btn" onclick="switchTab('notifs', this)">الإشعارات المباشرة <span id="notifBadge" class="badge b-rejected">0</span></button>
       <button class="tab-btn" onclick="switchTab('leaders', this)">إدارة التيم ليدر</button>
       <button class="tab-btn" onclick="switchTab('history', this)">سجل الرحلات وتصدير Excel</button>
+      <button class="btn btn-outline btn-sm" style="margin-right:auto;" onclick="refreshData()">🔄 تحديث الآن</button>
     </div>
 
     <div id="tab-live" class="card">
@@ -322,17 +324,27 @@
     } catch (e) { console.log("Audio blocked until user interaction"); }
   }
 
+  // اتصال مستقر بـ Google Apps Script يمنع أخطاء CORS والكاش
   async function api(payload) {
     const res = await fetch(SCRIPT_URL, {
       method: "POST",
-      body: JSON.stringify(payload)
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(payload),
+      cache: "no-store",
+      redirect: "follow"
     });
-    return await res.json();
+    const text = await res.text();
+    try {
+      return JSON.parse(text);
+    } catch (e) {
+      throw new Error("استجابة غير صالحة من السيرفر");
+    }
   }
 
   async function handleLogin() {
     const code = document.getElementById("loginCode").value.trim();
     const msg = document.getElementById("loginMsg");
+    const btn = document.getElementById("loginBtn");
     msg.textContent = "جاري التحقق...";
     if (!code) { msg.textContent = "أدخل الرمز أولاً"; return; }
 
@@ -343,13 +355,20 @@
       return;
     }
 
-    const res = await api({ action: "loginLeader", code });
-    if (res.ok) {
-      currentUser = { role: "LEADER", ...res.leader };
-      localStorage.setItem("altasweeb_user", JSON.stringify(currentUser));
-      startApp();
-    } else {
-      msg.textContent = res.message || "الرمز غير صحيح أو الحساب محذوف";
+    btn.disabled = true;
+    try {
+      const res = await api({ action: "loginLeader", code });
+      if (res.ok) {
+        currentUser = { role: "LEADER", ...res.leader };
+        localStorage.setItem("altasweeb_user", JSON.stringify(currentUser));
+        startApp();
+      } else {
+        msg.textContent = res.message || "الرمز غير صحيح أو الحساب محذوف";
+      }
+    } catch (err) {
+      msg.textContent = "خطأ بالاتصال بالسيرفر: " + err.message;
+    } finally {
+      btn.disabled = false;
     }
   }
 
@@ -376,30 +395,43 @@
       renderSafetyList();
     }
     refreshData();
-    pollTimer = setInterval(refreshData, 10000);
+    pollTimer = setInterval(refreshData, 6000);
   }
 
   async function refreshData() {
     if (!currentUser) return;
-    const payload = { action: "getDashboardData" };
-    if (currentUser.role === "LEADER") payload.leaderId = currentUser.id;
-    const res = await api(payload);
+    const statusEl = document.getElementById("leaderSyncStatus");
+    try {
+      const payload = { action: "getDashboardData" };
+      if (currentUser.role === "LEADER") payload.leaderId = currentUser.id;
+      const res = await api(payload);
 
-    if (res.forceLogout) {
-      logout(res.message || "تم حذف حسابك من غرفة المراقبة!");
-      return;
-    }
-    if (!res.ok) return;
-
-    cachedData = res;
-    if (currentUser.role === "ADMIN") {
-      if (res.notifications.length > lastNotifCount && lastNotifCount !== 0) {
-        playAlertSound();
+      if (res.forceLogout) {
+        logout(res.message || "تم حذف حسابك من غرفة المراقبة!");
+        return;
       }
-      lastNotifCount = res.notifications.length;
-      renderAdmin();
-    } else {
-      renderLeader();
+      if (!res.ok) return;
+
+      cachedData = res;
+      if (statusEl) {
+        statusEl.textContent = "متصل لحظياً ✓";
+        statusEl.className = "badge b-approved";
+      }
+
+      if (currentUser.role === "ADMIN") {
+        if (res.notifications.length > lastNotifCount && lastNotifCount !== 0) {
+          playAlertSound();
+        }
+        lastNotifCount = res.notifications.length;
+        renderAdmin();
+      } else {
+        renderLeader();
+      }
+    } catch (e) {
+      if (statusEl) {
+        statusEl.textContent = "جاري إعادة الاتصال...";
+        statusEl.className = "badge b-pending";
+      }
     }
   }
 
@@ -466,6 +498,7 @@
   }
 
   async function submitForApproval() {
+    const btn = document.getElementById("submitApprovalBtn");
     const drivers = [];
     document.querySelectorAll(".driver-box").forEach(box => {
       const name = box.querySelector(".d-name").value.trim();
@@ -486,17 +519,34 @@
       if (!cb.checked) missingSafety.push(cb.dataset.name);
     });
 
-    const res = await api({
-      action: "submitApproval",
-      leaderId: currentUser.id,
-      leaderName: currentUser.name,
-      leaderPhone: currentUser.phone,
-      drivers, missingSafety
-    });
-    if (res.forceLogout) return logout(res.message);
-    if (res.ok) {
-      alert("تم إرسال طلب التحقق والموافقة لغرفة المراقبة!");
-      refreshData();
+    const originalText = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = "⏳ جاري الإرسال إلى غرفة المراقبة...";
+
+    try {
+      const res = await api({
+        action: "submitApproval",
+        leaderId: currentUser.id,
+        leaderName: currentUser.name,
+        leaderPhone: currentUser.phone,
+        drivers,
+        missingSafety
+      });
+      if (res.forceLogout) return logout(res.message);
+      if (res.ok) {
+        alert("✅ تم إرسال طلب التحقق والموافقة لغرفة المراقبة بنجاح!\nرقم الرحلة: " + res.tripId);
+        document.getElementById("driversContainer").innerHTML = "";
+        addDriverRow();
+        setAllSafety(false);
+        await refreshData();
+      } else {
+        alert("⚠️ تعذّر إرسال الطلب: " + (res.message || "خطأ غير معروف"));
+      }
+    } catch (err) {
+      alert("❌ خطأ في الاتصال بالسيرفر: " + err.message);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = originalText;
     }
   }
 
@@ -548,14 +598,23 @@
   }
 
   async function doStartTrip(tripId) {
-    const res = await api({ action: "startTrip", tripId, leaderId: currentUser.id });
-    if (res.forceLogout) return logout(res.message);
-    refreshData();
+    try {
+      const res = await api({ action: "startTrip", tripId, leaderId: currentUser.id });
+      if (res.forceLogout) return logout(res.message);
+      if (!res.ok) alert(res.message || "تعذر بدء النشاط");
+      refreshData();
+    } catch (err) {
+      alert("خطأ في الاتصال: " + err.message);
+    }
   }
   async function doEndTrip(tripId) {
     if (!confirm("تأكيد الوصول وإنهاء الواجب؟")) return;
-    await api({ action: "endTrip", tripId });
-    refreshData();
+    try {
+      await api({ action: "endTrip", tripId });
+      refreshData();
+    } catch (err) {
+      alert("خطأ في الاتصال: " + err.message);
+    }
   }
 
   function openChangeModal(tripId, idx) {
@@ -567,18 +626,26 @@
     document.getElementById("changeDriverModal").classList.add("hidden");
   }
   async function confirmDriverChange() {
-    await api({
-      action: "changeDriver",
-      tripId: document.getElementById("cdTripId").value,
-      driverIndex: document.getElementById("cdDriverIndex").value,
-      newName: document.getElementById("cdNewName").value.trim(),
-      newPlate: document.getElementById("cdNewPlate").value.trim(),
-      newPhone: document.getElementById("cdNewPhone").value.trim(),
-      reason: document.getElementById("cdReason").value,
-      note: document.getElementById("cdNote").value.trim()
-    });
-    closeChangeModal();
-    refreshData();
+    try {
+      const res = await api({
+        action: "changeDriver",
+        tripId: document.getElementById("cdTripId").value,
+        driverIndex: document.getElementById("cdDriverIndex").value,
+        newName: document.getElementById("cdNewName").value.trim(),
+        newPlate: document.getElementById("cdNewPlate").value.trim(),
+        newPhone: document.getElementById("cdNewPhone").value.trim(),
+        reason: document.getElementById("cdReason").value,
+        note: document.getElementById("cdNote").value.trim()
+      });
+      if (res.ok) {
+        closeChangeModal();
+        refreshData();
+      } else {
+        alert(res.message || "تعذر التعديل");
+      }
+    } catch (err) {
+      alert("خطأ في الاتصال: " + err.message);
+    }
   }
 
   function switchTab(id, btn) {
@@ -647,11 +714,15 @@
     const code = document.getElementById("newLeaderCode").value.trim();
     const phone = document.getElementById("newLeaderPhone").value.trim();
     if (!name || !code) return alert("اكتب الاسم والرمز");
-    await api({ action: "addLeader", name, code, phone });
-    document.getElementById("newLeaderName").value = "";
-    document.getElementById("newLeaderCode").value = "";
-    document.getElementById("newLeaderPhone").value = "";
-    refreshData();
+    try {
+      await api({ action: "addLeader", name, code, phone });
+      document.getElementById("newLeaderName").value = "";
+      document.getElementById("newLeaderCode").value = "";
+      document.getElementById("newLeaderPhone").value = "";
+      refreshData();
+    } catch (err) {
+      alert("خطأ في الإضافة: " + err.message);
+    }
   }
 
   async function clearNotifs() {
