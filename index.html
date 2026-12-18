@@ -5,7 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>شركة التصويب للحراسة والأمن | نظام إدارة الفرق والمركبات</title>
   <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <!-- مكتبة Excel مع دعم الألوان والتنسيق الكامل -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
   <style>
     :root {
       --gold: #c9a227;
@@ -17,100 +18,189 @@
       --card: #ffffff;
       --border: #e2e8f0;
       --green: #16a34a;
+      --green-soft: #dcfce7;
       --red: #dc2626;
+      --red-soft: #fee2e2;
       --blue: #2563eb;
       --amber: #d97706;
+      --amber-soft: #fef3c7;
       --radius: 16px;
-      --shadow: 0 4px 20px rgba(15, 23, 42, 0.06);
+      --shadow: 0 6px 24px rgba(15, 23, 42, 0.06);
+      --shadow-hover: 0 10px 30px rgba(15, 23, 42, 0.11);
     }
     * { box-sizing: border-box; font-family: 'Tajawal', sans-serif; }
-    body { margin: 0; background: var(--bg); color: #1e293b; }
+    body {
+      margin: 0;
+      background: radial-gradient(circle at top right, #e2e8f0 0%, #f1f5f9 45%, #f8fafc 100%);
+      color: #1e293b;
+      min-height: 100vh;
+    }
 
     /* الهيدر المتطور */
     header {
-      background: linear-gradient(135deg, var(--navy) 0%, #1e2f52 100%);
-      color: #fff; padding: 16px 24px;
-      display: flex; justify-content: space-between; align-items: center;
+      background: linear-gradient(135deg, #0b1220 0%, #162440 55%, #1e2f52 100%);
+      color: #fff; padding: 14px 24px;
+      display: flex; justify-content: space-between; align-items: center; gap: 12px;
       border-bottom: 4px solid var(--gold);
-      box-shadow: 0 4px 14px rgba(0,0,0,0.18);
+      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.25);
       position: sticky; top: 0; z-index: 100;
     }
-    header h1 { margin: 0; font-size: 19px; font-weight: 800; letter-spacing: .3px; }
+    header h1 { margin: 0; font-size: 19px; font-weight: 800; letter-spacing: .2px; display: flex; align-items: center; gap: 8px; }
     header small { color: #cbd5e1; font-size: 12px; display: block; margin-top: 2px; }
 
-    .container { max-width: 1180px; margin: 22px auto; padding: 0 16px; }
+    .container { max-width: 1240px; margin: 22px auto; padding: 0 16px 40px; }
     .card {
       background: var(--card); border: 1px solid var(--border);
       border-radius: var(--radius); padding: 20px; margin-bottom: 18px;
       box-shadow: var(--shadow);
+      transition: box-shadow .25s ease, transform .25s ease;
+      animation: fadeInUp .3s ease;
+    }
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* لوحة الإحصائيات (Dashboard Counters) */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    .stat-card {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: var(--shadow);
+      border-right: 5px solid var(--navy);
+      transition: transform .2s ease, box-shadow .2s ease;
+    }
+    .stat-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-hover); }
+    .stat-card.s-gold { border-right-color: var(--gold); }
+    .stat-card.s-green { border-right-color: var(--green); }
+    .stat-card.s-amber { border-right-color: var(--amber); }
+    .stat-card.s-red { border-right-color: var(--red); }
+    .stat-num { font-size: 28px; font-weight: 800; color: var(--navy); line-height: 1.1; }
+    .stat-label { font-size: 13px; color: #64748b; font-weight: 600; margin-top: 2px; }
+    .stat-icon {
+      width: 48px; height: 48px; border-radius: 12px;
+      display: flex; align-items: center; justify-content: center; font-size: 23px;
+      background: #f1f5f9;
     }
 
     /* الأزرار */
     .btn {
       border: none; border-radius: 10px; padding: 10px 16px;
-      font-weight: 700; cursor: pointer; font-size: 14px; transition: all .2s ease;
+      font-weight: 700; cursor: pointer; font-size: 13.5px; transition: all .2s ease;
       display: inline-flex; align-items: center; justify-content: center; gap: 6px;
     }
     .btn:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.04); }
-    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
-    .btn-gold { background: linear-gradient(135deg, var(--gold) 0%, var(--gold-dark) 100%); color: #fff; box-shadow: 0 4px 12px rgba(201,162,39,.25); }
-    .btn-navy { background: var(--navy); color: #fff; }
+    .btn:active:not(:disabled) { transform: translateY(0); }
+    .btn:disabled { opacity: 0.65; cursor: not-allowed; }
+    .btn-gold { background: linear-gradient(135deg, var(--gold) 0%, var(--gold-dark) 100%); color: #fff; box-shadow: 0 4px 12px rgba(201,162,39,.28); }
+    .btn-navy { background: linear-gradient(135deg, var(--navy) 0%, #1e2f52 100%); color: #fff; }
     .btn-green { background: linear-gradient(135deg, #16a34a 0%, #15803d 100%); color: #fff; }
     .btn-red { background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%); color: #fff; }
     .btn-outline { background: #fff; border: 1.5px solid var(--gold); color: var(--gold-dark); }
+    .btn-outline:hover:not(:disabled) { background: var(--gold-soft); }
     .btn-sm { padding: 7px 12px; font-size: 12.5px; border-radius: 8px; }
+
+    /* دوران أيقونة التحديث */
+    .spin { display: inline-block; animation: spinAnim .8s linear infinite; }
+    @keyframes spinAnim { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
 
     input, select, textarea {
       width: 100%; padding: 10px 12px; border: 1.5px solid #cbd5e1;
-      border-radius: 10px; font-size: 14px; background: #fff; transition: border-color .2s;
+      border-radius: 10px; font-size: 14px; background: #fff; transition: border-color .2s, box-shadow .2s;
     }
-    input:focus, select:focus, textarea:focus { outline: none; border-color: var(--gold); }
+    input:focus, select:focus, textarea:focus {
+      outline: none; border-color: var(--gold);
+      box-shadow: 0 0 0 3px rgba(201,162,39,.15);
+    }
 
-    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
     .hidden { display: none !important; }
 
-    /* الشارات */
+    /* الشارات والنقطة الحية */
     .badge {
-      display: inline-flex; align-items: center; gap: 4px;
+      display: inline-flex; align-items: center; gap: 5px;
       padding: 4px 12px; border-radius: 999px;
-      font-size: 12px; font-weight: 700;
+      font-size: 12px; font-weight: 700; white-space: nowrap;
     }
-    .b-pending { background: #fef3c7; color: #92400e; }
-    .b-approved { background: #dcfce7; color: #166534; }
-    .b-active { background: #dbeafe; color: #1e40af; }
-    .b-done { background: #f1f5f9; color: #475569; }
-    .b-rejected { background: #fee2e2; color: #991b1b; }
+    .b-pending { background: #fef3c7; color: #92400e; border: 1px solid #fde68a; }
+    .b-approved { background: #dcfce7; color: #166534; border: 1px solid #bbf7d0; }
+    .b-active { background: #dbeafe; color: #1e40af; border: 1px solid #bfdbfe; }
+    .b-done { background: #f1f5f9; color: #475569; border: 1px solid #e2e8f0; }
+    .b-rejected { background: #fee2e2; color: #991b1b; border: 1px solid #fecaca; }
 
+    .live-dot {
+      width: 8px; height: 8px; border-radius: 50%; background: #16a34a;
+      display: inline-block; box-shadow: 0 0 0 0 rgba(22,163,74,.7);
+      animation: pulseDot 1.6s infinite;
+    }
+    @keyframes pulseDot {
+      0% { box-shadow: 0 0 0 0 rgba(22,163,74,.7); }
+      70% { box-shadow: 0 0 0 7px rgba(22,163,74,0); }
+      100% { box-shadow: 0 0 0 0 rgba(22,163,74,0); }
+    }
+
+    /* بطاقة السائق / المركبة */
     .driver-box {
-      background: #f8fafc; border: 1px solid var(--border);
-      border-radius: 12px; padding: 14px; margin-bottom: 12px;
-      border-right: 4px solid var(--navy);
+      background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+      border: 1px solid var(--border);
+      border-radius: 14px; padding: 16px; margin-bottom: 14px;
+      border-right: 5px solid var(--navy);
+      box-shadow: 0 2px 10px rgba(15,23,42,.04);
+      transition: border-color .2s, box-shadow .2s;
     }
+    .driver-box:hover { border-right-color: var(--gold); box-shadow: 0 4px 16px rgba(15,23,42,.07); }
 
-    /* استمارة السلامة القابلة للطي */
+    /* قائمة معدات السلامة المنسدلة لكل سيارة */
+    .v-safety-wrap { margin-top: 12px; }
     .safety-toggle {
-      width: 100%; text-align: right; background: var(--gold-soft);
-      border: 2px dashed var(--gold); color: var(--navy);
-      padding: 14px 18px; border-radius: 12px; font-weight: 800; font-size: 15px;
-      cursor: pointer; display: flex; justify-content: space-between; align-items: center;
-      transition: .2s;
+      width: 100%; text-align: right;
+      background: linear-gradient(135deg, #fffdf4 0%, #fdf6dc 100%);
+      border: 1.5px dashed var(--gold); color: var(--navy);
+      padding: 11px 14px; border-radius: 11px; font-weight: 800; font-size: 13.5px;
+      cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      transition: all .2s ease;
     }
-    .safety-toggle:hover { background: #fef3c7; }
+    .safety-toggle:hover { background: #fef3c7; border-style: solid; }
+    .safety-toggle .arrow { transition: transform .25s ease; display: inline-block; }
+    .safety-toggle.open .arrow { transform: rotate(180deg); }
+
+    .safety-panel-inner {
+      margin-top: 8px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: #fff;
+      overflow: hidden;
+      animation: fadeInUp .2s ease;
+    }
+    .safety-actions-bar {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 8px 12px; background: #f8fafc; border-bottom: 1px solid var(--border);
+      gap: 8px; flex-wrap: wrap;
+    }
     .safety-list {
-      max-height: 460px; overflow-y: auto; margin-top: 10px;
-      border: 1px solid var(--border); border-radius: 12px;
+      max-height: 360px; overflow-y: auto;
     }
     .safety-item {
-      display: flex; align-items: center; gap: 12px;
-      padding: 11px 14px; border-bottom: 1px solid #f1f5f9; background: #fff;
+      display: flex; align-items: center; gap: 10px;
+      padding: 9px 12px; border-bottom: 1px solid #f1f5f9; background: #fff;
       cursor: pointer; transition: background .15s;
     }
     .safety-item:hover { background: #fefce8; }
     .safety-item:nth-child(even) { background: #f8fafc; }
-    .safety-item input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--green); cursor: pointer; flex-shrink: 0; }
+    .safety-item input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--green); cursor: pointer; flex-shrink: 0; }
     .safety-icon {
-      width: 42px; height: 42px; border-radius: 10px; background: #fef3c7;
-      display: flex; align-items: center; justify-content: center; font-size: 21px; flex-shrink: 0;
+      width: 36px; height: 36px; border-radius: 9px; background: #fef3c7;
+      display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0;
     }
 
     /* التبويبات */
@@ -120,14 +210,14 @@
       box-shadow: var(--shadow); border: 1px solid var(--border);
     }
     .tab-btn {
-      padding: 10px 16px; border-radius: 10px; border: 1px solid transparent;
+      padding: 10px 15px; border-radius: 10px; border: 1px solid transparent;
       background: #f8fafc; color: var(--navy-2); cursor: pointer; font-weight: 700;
       display: inline-flex; align-items: center; gap: 6px; transition: .2s;
     }
     .tab-btn:hover { background: #e2e8f0; }
     .tab-btn.active {
       background: linear-gradient(135deg, var(--navy) 0%, #1e2f52 100%);
-      color: #fff; box-shadow: 0 4px 10px rgba(15,23,42,.2);
+      color: #fff; box-shadow: 0 4px 12px rgba(15,23,42,.22);
     }
 
     /* الجداول */
@@ -135,17 +225,19 @@
     th, td { border-bottom: 1px solid var(--border); border-left: 1px solid var(--border); padding: 10px; text-align: right; vertical-align: middle; }
     th { background: var(--navy); color: #fff; font-weight: 700; white-space: nowrap; }
     tr:last-child td { border-bottom: none; }
-    tbody tr:hover { background: #f8fafc; }
+    tbody tr:nth-child(even) { background: #f8fafc; }
+    tbody tr:hover { background: #eff6ff; }
     .row-check, #selectAllHistory { width: 18px; height: 18px; accent-color: var(--gold-dark); cursor: pointer; }
 
     /* النوافذ المنبثقة */
     .modal-bg {
-      position: fixed; inset: 0; background: rgba(15,23,42,.6); backdrop-filter: blur(3px);
+      position: fixed; inset: 0; background: rgba(15,23,42,.62); backdrop-filter: blur(4px);
       display: flex; align-items: center; justify-content: center; z-index: 999; padding: 14px;
     }
     .modal {
       background: #fff; width: 100%; max-width: 470px; border-radius: 18px;
-      padding: 22px; box-shadow: 0 20px 40px rgba(0,0,0,.3); border-top: 6px solid var(--gold);
+      padding: 22px; box-shadow: 0 24px 48px rgba(0,0,0,.32); border-top: 6px solid var(--gold);
+      animation: fadeInUp .2s ease;
     }
     .notif-item {
       padding: 12px 14px; border-right: 4px solid var(--gold);
@@ -157,6 +249,14 @@
       flex-wrap: wrap; gap: 10px; margin-bottom: 14px;
     }
     .btn-group { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .en-date { direction: ltr; unicode-bidi: embed; font-variant-numeric: tabular-nums; font-weight: 600; color: #334155; }
+    .toast {
+      position: fixed; bottom: 20px; left: 20px; z-index: 1200;
+      background: var(--navy); color: #fff; padding: 11px 18px; border-radius: 12px;
+      border-right: 4px solid var(--gold); box-shadow: 0 10px 25px rgba(0,0,0,.25);
+      font-size: 13.5px; font-weight: 700; display: flex; align-items: center; gap: 8px;
+      animation: fadeInUp .25s ease;
+    }
   </style>
 </head>
 <body>
@@ -173,10 +273,10 @@
 
   <!-- 1. شاشة تسجيل الدخول -->
   <div id="loginView" class="card" style="max-width:440px;margin:48px auto;text-align:center;border-top:5px solid var(--gold);">
-    <div style="font-size:44px;margin-bottom:8px;">🛡️</div>
+    <div style="font-size:48px;margin-bottom:8px;">🛡️</div>
     <h2 style="color:var(--navy);margin:0 0 6px;">تسجيل الدخول للنظام</h2>
     <p style="font-size:13.5px;color:#64748b;margin-bottom:18px;">أدخل الرمز الخاص بك (تيم ليدر أو مراقب Watchkeeper)</p>
-    <input id="loginCode" type="password" placeholder="أدخل الرمز السري..." style="text-align:center;font-size:18px;letter-spacing:3px;margin-bottom:14px;" />
+    <input id="loginCode" type="password" placeholder="أدخل الرمز السري..." style="text-align:center;font-size:18px;letter-spacing:3px;margin-bottom:14px;" onkeydown="if(event.key==='Enter')handleLogin()" />
     <button id="loginBtn" class="btn btn-gold" style="width:100%;font-size:16px;" onclick="handleLogin()">🔑 دخول</button>
     <p id="loginMsg" style="color:var(--red);font-size:13px;margin-top:12px;min-height:18px;"></p>
   </div>
@@ -186,37 +286,25 @@
     <div class="card" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;border-right:5px solid var(--gold);">
       <div>
         <strong id="leaderNameDisplay" style="font-size:18px;color:var(--navy);"></strong>
-        <div style="font-size:12.5px;color:#64748b;">بوابة القائد الميداني</div>
+        <div style="font-size:12.5px;color:#64748b;">بوابة القائد الميداني — فحص المركبات ومعدات السلامة</div>
       </div>
       <div class="btn-group">
-        <span id="leaderSyncStatus" class="badge b-active">متصل لحظياً</span>
-        <button type="button" class="btn btn-outline btn-sm" onclick="saveLeaderDraft(); location.reload();">🔄 تحديث</button>
+        <span id="leaderSyncStatus" class="badge b-active"><span class="live-dot"></span> متصل لحظياً</span>
+        <button id="leaderRefreshBtn" type="button" class="btn btn-outline btn-sm" onclick="manualRefresh(this)">🔄 تحديث</button>
       </div>
     </div>
 
     <div id="leaderActiveTripCard" class="card hidden"></div>
 
     <div id="leaderNewTripCard" class="card">
-      <h3 style="margin-top:0;color:var(--navy);">🚚 تجهيز قافلة وطلب موافقة انطلاق</h3>
+      <div class="toolbar">
+        <h3 style="margin:0;color:var(--navy);">🚚 تجهيز قافلة وطلب موافقة انطلاق</h3>
+        <span class="badge b-done">كل سيارة لها قائمة سلامة خاصة (34 بنداً)</span>
+      </div>
       <div id="driversContainer"></div>
       <div style="margin:12px 0 20px;">
-        <button class="btn btn-outline btn-sm" onclick="addDriverRow()">➕ إضافة سائق / مركبة أخرى</button>
+        <button type="button" class="btn btn-outline btn-sm" onclick="addDriverRow()">➕ إضافة سائق / مركبة أخرى</button>
       </div>
-
-      <div style="margin-bottom:20px;">
-        <button type="button" class="safety-toggle" onclick="toggleSafetyPanel()">
-          <span>📋 استمارة فحص معدات السلامة والطوارئ للسيارات (34 بنداً)</span>
-          <span id="safetyCounterBadge" class="badge b-pending">0 / 34 محدد</span>
-        </button>
-        <div id="safetyPanel" class="hidden">
-          <div style="display:flex;justify-content:space-between;padding:10px 4px;gap:8px;flex-wrap:wrap;">
-            <button type="button" class="btn btn-green btn-sm" onclick="setAllSafety(true)">✅ تحديد الكل (OK)</button>
-            <button type="button" class="btn btn-outline btn-sm" onclick="setAllSafety(false)">❌ إلغاء الكل</button>
-          </div>
-          <div id="safetyList" class="safety-list"></div>
-        </div>
-      </div>
-
       <button id="submitApprovalBtn" class="btn btn-gold" style="width:100%;font-size:16px;padding:13px;" onclick="submitForApproval()">
         📤 إرسال طلب تحقق وموافقة إلى غرفة المراقبة
       </button>
@@ -225,16 +313,51 @@
 
   <!-- 3. واجهة المراقب (Watchkeeper) -->
   <div id="adminView" class="hidden">
+    <!-- لوحة الإحصائيات السريعة -->
+    <div class="stats-grid">
+      <div class="stat-card s-amber">
+        <div>
+          <div id="statPending" class="stat-num">0</div>
+          <div class="stat-label">بانتظار الموافقة</div>
+        </div>
+        <div class="stat-icon" style="background:#fef3c7;">⏳</div>
+      </div>
+      <div class="stat-card s-green">
+        <div>
+          <div id="statActive" class="stat-num">0</div>
+          <div class="stat-label">قوافل نشطة الآن</div>
+        </div>
+        <div class="stat-icon" style="background:#dcfce7;">🟢</div>
+      </div>
+      <div class="stat-card s-gold">
+        <div>
+          <div id="statVehicles" class="stat-num">0</div>
+          <div class="stat-label">مركبات بالواجب</div>
+        </div>
+        <div class="stat-icon" style="background:#fdf8e6;">🚙</div>
+      </div>
+      <div class="stat-card s-red">
+        <div>
+          <div id="statNotifs" class="stat-num">0</div>
+          <div class="stat-label">الإشعارات والبلاغات</div>
+        </div>
+        <div class="stat-icon" style="background:#fee2e2;">🔔</div>
+      </div>
+    </div>
+
     <div class="tabs">
       <button class="tab-btn active" onclick="switchTab('live', this)">⚡ العمليات والطلبات الحية</button>
       <button class="tab-btn" onclick="switchTab('notifs', this)">🔔 الإشعارات المباشرة <span id="notifBadge" class="badge b-rejected">0</span></button>
       <button class="tab-btn" onclick="switchTab('leaders', this)">👥 إدارة التيم ليدر</button>
       <button class="tab-btn" onclick="switchTab('history', this)">📊 سجل الرحلات وتصدير Excel</button>
-      <button class="btn btn-outline btn-sm" style="margin-right:auto;" onclick="refreshData(true)">🔄 تحديث الآن</button>
+      <button id="adminRefreshBtn" class="btn btn-outline btn-sm" style="margin-right:auto;" onclick="manualRefresh(this)">🔄 تحديث الآن</button>
     </div>
 
     <div id="tab-live" class="card">
-      <h3 style="margin-top:0;color:var(--navy);">⚡ طلبات الموافقة والقوافل النشطة</h3>
+      <div class="toolbar">
+        <h3 style="margin:0;color:var(--navy);">⚡ طلبات الموافقة والقوافل النشطة</h3>
+        <span id="adminSyncBadge" class="badge b-approved"><span class="live-dot"></span> بث مباشر</span>
+      </div>
       <div id="liveTripsContainer"></div>
     </div>
 
@@ -289,7 +412,7 @@
               <th>المركبات والمسار</th>
               <th>حالة معدات السلامة</th>
               <th>الحالة</th>
-              <th>الوقت</th>
+              <th>الوقت (EN)</th>
             </tr>
           </thead>
           <tbody></tbody>
@@ -325,6 +448,7 @@
     </div>
   </div>
 </div>
+
 <!-- نافذة إبلاغ عن عطل / ملاحظة بدون تبديل السائق -->
 <div id="issueReportModal" class="modal-bg hidden">
   <div class="modal">
@@ -347,11 +471,14 @@
     </div>
   </div>
 </div>
+
+<div id="toast" class="toast hidden"></div>
+
 <script>
   // ====== الإعدادات الأساسية ======
   const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzgFDqBk4QzsoiKrSZvQ-6IfDg4TgR4AT-Rkuho43sasGs6FYatS3L6G4vSsv6LGL7hZA/exec";
-  const ADMIN_PASS = "9090"; // ← غيّر هذا الرمز لرمز الواتش كيبر الخاص بك قبل الحفظ
-  const DRAFT_KEY = "altasweeb_leader_draft";
+  const ADMIN_PASS = "9090"; // ← رمز الواتش كيبر
+  const DRAFT_KEY = "altasweeb_leader_draft_v2";
 
   // البنود الـ 34 الكاملة من استمارة شركة التصويب
   const SAFETY_ITEMS = [
@@ -398,6 +525,24 @@
   let isFetching = false;
   let isBusyAction = false;
   let selectedTripIds = new Set();
+  let toastTimer = null;
+
+  // تنسيق التاريخ والوقت بالأرقام الإنكليزية فقط (YYYY-MM-DD HH:MM)
+  function formatEnDate(val) {
+    if (!val) return "";
+    const d = new Date(val);
+    if (isNaN(d.getTime())) return String(val);
+    const pad = n => String(n).padStart(2, "0");
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  }
+
+  function showToast(msg) {
+    const el = document.getElementById("toast");
+    el.textContent = msg;
+    el.classList.remove("hidden");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.add("hidden"), 2400);
+  }
 
   function playAlertSound() {
     try {
@@ -424,12 +569,13 @@
     } catch (e) {}
   }
 
-  // اتصال مستقر بـ Google Apps Script مع مهلة زمنية وإعادة محاولة تلقائية
+  // اتصال مستقر بـ Google Apps Script مع تخطي الكاش ومهلة زمنية
   async function api(payload, retries = 1) {
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 15000);
     try {
-      const res = await fetch(SCRIPT_URL, {
+      const urlWithBust = SCRIPT_URL + (SCRIPT_URL.includes("?") ? "&" : "?") + "_t=" + Date.now();
+      const res = await fetch(urlWithBust, {
         method: "POST",
         headers: { "Content-Type": "text/plain;charset=utf-8" },
         body: JSON.stringify(payload),
@@ -500,12 +646,29 @@
     } else {
       document.getElementById("leaderView").classList.remove("hidden");
       document.getElementById("leaderNameDisplay").textContent = "مرحباً، " + currentUser.name;
-      if (!document.querySelector(".driver-box")) addDriverRow();
-      renderSafetyList();
+      if (!document.querySelector("#driversContainer .driver-box")) addDriverRow();
       loadLeaderDraft();
     }
     refreshData(true);
+    clearInterval(pollTimer);
     pollTimer = setInterval(() => refreshData(false), 7000);
+  }
+
+  // زر تحديث حقيقي يفرش البيانات بدون ضياع الحالة أو الحساب أو التبويب
+  async function manualRefresh(btn) {
+    if (currentUser && currentUser.role === "LEADER") saveLeaderDraft();
+    const origHtml = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = `<span class="spin">🔄</span> جاري التحديث...`;
+    try {
+      await refreshData(true);
+      showToast("✅ تم التحديث الآن وجلب أحدث البيانات");
+    } catch (e) {
+      showToast("⚠️ تعذر التحديث حالياً");
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = origHtml;
+    }
   }
 
   async function refreshData(force = false) {
@@ -513,6 +676,7 @@
     if (!force && (isFetching || isBusyAction)) return;
     isFetching = true;
     const statusEl = document.getElementById("leaderSyncStatus");
+    const adminBadge = document.getElementById("adminSyncBadge");
     try {
       const payload = { action: "getDashboardData" };
       if (currentUser.role === "LEADER") payload.leaderId = currentUser.id;
@@ -526,8 +690,12 @@
 
       cachedData = res;
       if (statusEl) {
-        statusEl.textContent = "متصل لحظياً ✓";
+        statusEl.innerHTML = `<span class="live-dot"></span> متصل لحظياً ✓`;
         statusEl.className = "badge b-approved";
+      }
+      if (adminBadge) {
+        adminBadge.innerHTML = `<span class="live-dot"></span> بث مباشر (${formatEnDate(new Date()).split(" ")[1]})`;
+        adminBadge.className = "badge b-approved";
       }
 
       if (currentUser.role === "ADMIN") {
@@ -544,22 +712,27 @@
         statusEl.textContent = "جاري إعادة الاتصال...";
         statusEl.className = "badge b-pending";
       }
+      if (adminBadge) {
+        adminBadge.textContent = "إعادة الاتصال...";
+        adminBadge.className = "badge b-pending";
+      }
     } finally {
       isFetching = false;
     }
   }
 
+  // إضافة بطاقة سائق/مركبة مع قائمة سلامة (34 بنداً) خاصة بها
   function addDriverRow() {
     const container = document.getElementById("driversContainer");
     const idx = container.children.length;
     const div = document.createElement("div");
     div.className = "driver-box";
     div.innerHTML = `
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:6px;">
-        <strong>🚗 سائق / مركبة رقم ${idx + 1}</strong>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:6px;">
+        <strong class="v-title" style="color:var(--navy);font-size:15px;">🚙 سائق / مركبة رقم ${idx + 1}</strong>
         <div class="btn-group">
           ${idx > 0 ? `<button type="button" class="btn btn-outline btn-sm" onclick="copyPrevRoute(this)">📍 نفس المسار السابق</button>` : ""}
-          ${idx > 0 ? `<button type="button" class="btn btn-red btn-sm" onclick="this.closest('.driver-box').remove(); saveLeaderDraft();">حذف</button>` : ""}
+          ${idx > 0 ? `<button type="button" class="btn btn-red btn-sm" onclick="removeDriverRow(this)">حذف</button>` : ""}
         </div>
       </div>
       <div class="grid-2">
@@ -569,8 +742,47 @@
         <input class="d-from" placeholder="نقطة الانطلاق" />
         <input class="d-to" placeholder="الوجهة" />
       </div>
+
+      <!-- قائمة معدات السلامة المنسدلة الخاصة بهذه السيارة -->
+      <div class="v-safety-wrap">
+        <button type="button" class="safety-toggle" onclick="toggleVehicleSafety(this)">
+          <span>📋 معدات السلامة لهذه السيارة (34 بنداً)</span>
+          <span style="display:inline-flex;align-items:center;gap:6px;">
+            <span class="v-safety-badge badge b-pending">0 / 34 محدد</span>
+            <span class="arrow">▼</span>
+          </span>
+        </button>
+        <div class="safety-panel-inner hidden">
+          <div class="safety-actions-bar">
+            <button type="button" class="btn btn-green btn-sm" onclick="setVehicleAllSafety(this, true)">✅ تحديد الكل (OK)</button>
+            <button type="button" class="btn btn-outline btn-sm" onclick="setVehicleAllSafety(this, false)">❌ إلغاء الكل</button>
+            <button type="button" class="btn btn-navy btn-sm" onclick="closeVehicleSafety(this)">إغلاق القائمة</button>
+          </div>
+          <div class="safety-list">
+            ${SAFETY_ITEMS.map(item => `
+              <label class="safety-item">
+                <input type="checkbox" class="v-safety-check" data-id="${item.id}" data-name="${item.ar}" onchange="updateVehicleSafetyBadge(this.closest('.driver-box')); saveLeaderDraft();" />
+                <div class="safety-icon">${item.icon}</div>
+                <div style="flex:1;">
+                  <div style="font-weight:700;color:var(--navy);font-size:13px;">${item.id}. ${item.ar} <small style="color:#64748b;">(${item.en})</small></div>
+                  <div style="font-size:11.5px;color:#475569;">${item.check} — <b>الكمية: ${item.qty}</b></div>
+                </div>
+              </label>
+            `).join("")}
+          </div>
+        </div>
+      </div>
     `;
     container.appendChild(div);
+  }
+
+  function removeDriverRow(btn) {
+    btn.closest(".driver-box").remove();
+    document.querySelectorAll("#driversContainer .driver-box").forEach((b, i) => {
+      const t = b.querySelector(".v-title");
+      if (t) t.textContent = `🚙 سائق / مركبة رقم ${i + 1}`;
+    });
+    saveLeaderDraft();
   }
 
   function copyPrevRoute(btn) {
@@ -582,58 +794,59 @@
     saveLeaderDraft();
   }
 
-  function renderSafetyList() {
-    const el = document.getElementById("safetyList");
-    if (el.children.length > 0) return;
-    el.innerHTML = SAFETY_ITEMS.map(item => `
-      <label class="safety-item">
-        <input type="checkbox" class="safety-check" data-name="${item.ar}" onchange="updateSafetyBadge(); saveLeaderDraft();" />
-        <div class="safety-icon">${item.icon}</div>
-        <div style="flex:1;">
-          <div style="font-weight:700;color:var(--navy);">${item.id}. ${item.ar} <small style="color:#64748b;">(${item.en})</small></div>
-          <div style="font-size:12px;color:#475569;">${item.check} — <b>العدد المطلوب: ${item.qty}</b></div>
-        </div>
-      </label>
-    `).join("");
+  function toggleVehicleSafety(btn) {
+    const panel = btn.nextElementSibling;
+    panel.classList.toggle("hidden");
+    btn.classList.toggle("open");
   }
-
-  function toggleSafetyPanel() {
-    document.getElementById("safetyPanel").classList.toggle("hidden");
+  function closeVehicleSafety(btn) {
+    const panel = btn.closest(".safety-panel-inner");
+    const toggle = panel.previousElementSibling;
+    panel.classList.add("hidden");
+    toggle.classList.remove("open");
   }
-  function setAllSafety(state) {
-    document.querySelectorAll(".safety-check").forEach(cb => cb.checked = state);
-    updateSafetyBadge();
+  function setVehicleAllSafety(btn, state) {
+    const box = btn.closest(".driver-box");
+    box.querySelectorAll(".v-safety-check").forEach(cb => cb.checked = state);
+    updateVehicleSafetyBadge(box);
     saveLeaderDraft();
   }
-  function updateSafetyBadge() {
-    const all = document.querySelectorAll(".safety-check");
-    const checked = document.querySelectorAll(".safety-check:checked").length;
-    const badge = document.getElementById("safetyCounterBadge");
-    badge.textContent = `${checked} / ${all.length} محدد`;
-    badge.className = "badge " + (checked === all.length ? "b-approved" : "b-pending");
+  function updateVehicleSafetyBadge(box) {
+    const all = box.querySelectorAll(".v-safety-check").length;
+    const checked = box.querySelectorAll(".v-safety-check:checked").length;
+    const badge = box.querySelector(".v-safety-badge");
+    badge.textContent = `${checked} / ${all} محدد`;
+    badge.className = "v-safety-badge badge " + (checked === all ? "b-approved" : "b-pending");
   }
 
   async function submitForApproval() {
     const btn = document.getElementById("submitApprovalBtn");
     const drivers = [];
-    document.querySelectorAll(".driver-box").forEach(box => {
+    const globalMissingSet = new Set();
+
+    document.querySelectorAll("#driversContainer .driver-box").forEach(box => {
       const name = box.querySelector(".d-name").value.trim();
       const plate = box.querySelector(".d-plate").value.trim();
       if (name || plate) {
+        const missing = [];
+        box.querySelectorAll(".v-safety-check").forEach(cb => {
+          if (!cb.checked) {
+            missing.push(cb.dataset.name);
+            globalMissingSet.add(`[${plate || name}] ${cb.dataset.name}`);
+          }
+        });
         drivers.push({
           name, plate,
           phone: box.querySelector(".d-phone").value.trim(),
           from: box.querySelector(".d-from").value.trim(),
-          to: box.querySelector(".d-to").value.trim()
+          to: box.querySelector(".d-to").value.trim(),
+          missingSafety: missing
         });
       }
     });
     if (drivers.length === 0) return alert("أضف بيانات سائق واحد على الأقل!");
 
-    const missingSafety = [];
-    document.querySelectorAll(".safety-check").forEach(cb => {
-      if (!cb.checked) missingSafety.push(cb.dataset.name);
-    });
+    const missingSafety = Array.from(globalMissingSet);
 
     const originalText = btn.textContent;
     btn.disabled = true;
@@ -654,7 +867,6 @@
         alert("✅ تم إرسال طلب التحقق والموافقة لغرفة المراقبة بنجاح!\nرقم الرحلة: " + res.tripId);
         document.getElementById("driversContainer").innerHTML = "";
         addDriverRow();
-        setAllSafety(false);
         localStorage.removeItem(DRAFT_KEY);
         await refreshData(true);
       } else {
@@ -692,7 +904,7 @@
       statusBadge = `<span class="badge b-approved">✅ تمت الموافقة — جاهز للانطلاق</span>`;
       actionBtn = `<button class="btn btn-green" onclick="doStartTrip('${myTrip.tripId}')">🚀 بدء النشاط والانطلاق</button>`;
     } else if (myTrip.status === "ACTIVE") {
-      statusBadge = `<span class="badge b-active">🟢 الواجب نشط الآن</span>`;
+      statusBadge = `<span class="badge b-active"><span class="live-dot"></span> الواجب نشط الآن</span>`;
       actionBtn = `<button class="btn btn-red" onclick="doEndTrip('${myTrip.tripId}')">🏁 إنهاء الرحلة (وصول)</button>`;
     }
 
@@ -701,8 +913,8 @@
         <strong>واجب رقم: ${myTrip.tripId}</strong>
         ${statusBadge}
       </div>
-      <div style="font-size:13px;background:#f8fafc;padding:10px;border-radius:10px;margin-bottom:10px;border:1px solid var(--border);">
-        <b>معدات السلامة:</b> ${myTrip.safetySummary}
+      <div style="font-size:13px;background:#f8fafc;padding:10px 12px;border-radius:10px;margin-bottom:12px;border:1px solid var(--border);">
+        <b>ملخص معدات السلامة:</b> ${myTrip.safetySummary}
       </div>
       ${myTrip.drivers.map((d, i) => `
         <div class="driver-box" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
@@ -710,9 +922,9 @@
             <b>${d.name}</b> — لوحة: <b>${d.plate}</b> (${d.from} ← ${d.to})
           </div>
           <div class="btn-group">
-  <button class="btn btn-outline btn-sm" style="border-color:var(--amber);color:var(--amber);" onclick="openIssueModal('${myTrip.tripId}', ${i})">⚠️ إبلاغ عن عطل</button>
-  <button class="btn btn-outline btn-sm" onclick="openChangeModal('${myTrip.tripId}', ${i})">🔄 تبديل السائق</button>
-</div>
+            <button class="btn btn-outline btn-sm" style="border-color:var(--amber);color:var(--amber);" onclick="openIssueModal('${myTrip.tripId}', ${i})">⚠️ إبلاغ عن عطل</button>
+            <button class="btn btn-outline btn-sm" onclick="openChangeModal('${myTrip.tripId}', ${i})">🔄 تبديل السائق</button>
+          </div>
         </div>
       `).join("")}
       <div style="margin-top:12px;">${actionBtn}</div>
@@ -744,7 +956,8 @@
       isBusyAction = false;
     }
   }
-function openIssueModal(tripId, idx) {
+
+  function openIssueModal(tripId, idx) {
     document.getElementById("irTripId").value = tripId;
     document.getElementById("irDriverIndex").value = idx;
     document.getElementById("irNote").value = "";
@@ -772,7 +985,7 @@ function openIssueModal(tripId, idx) {
       });
       if (res.ok) {
         closeIssueModal();
-        alert("✅ تم إرسال البلاغ لغرفة المراقبة بنجاح!");
+        showToast("✅ تم إرسال البلاغ لغرفة المراقبة بنجاح");
         await refreshData(true);
       } else {
         alert(res.message || "تعذر إرسال البلاغ");
@@ -783,6 +996,7 @@ function openIssueModal(tripId, idx) {
       isBusyAction = false;
     }
   }
+
   function openChangeModal(tripId, idx) {
     document.getElementById("cdTripId").value = tripId;
     document.getElementById("cdDriverIndex").value = idx;
@@ -859,7 +1073,7 @@ function openIssueModal(tripId, idx) {
         const selectAll = document.getElementById("selectAllHistory");
         if (selectAll) selectAll.checked = false;
         await refreshData(true);
-        alert(`✅ تم حذف ${res.deleted} رحلة/رحلات نهائياً.`);
+        showToast(`✅ تم حذف ${res.deleted} رحلة/رحلات نهائياً`);
       } else {
         alert("⚠️ تعذر الحذف: " + (res.message || ""));
       }
@@ -872,21 +1086,32 @@ function openIssueModal(tripId, idx) {
 
   function renderAdmin() {
     const live = cachedData.trips.filter(t => ["PENDING_APPROVAL", "APPROVED", "ACTIVE"].includes(t.status));
+    const pendingCount = live.filter(t => t.status === "PENDING_APPROVAL").length;
+    const activeCount = live.filter(t => t.status === "ACTIVE").length;
+    const vehiclesCount = live.reduce((acc, t) => acc + (t.drivers ? t.drivers.length : 0), 0);
+
+    document.getElementById("statPending").textContent = pendingCount;
+    document.getElementById("statActive").textContent = activeCount;
+    document.getElementById("statVehicles").textContent = vehiclesCount;
+    document.getElementById("statNotifs").textContent = cachedData.notifications.length;
+
     document.getElementById("liveTripsContainer").innerHTML = live.length === 0
-      ? `<p style="color:#64748b;">لا توجد طلبات أو قوافل نشطة حالياً.</p>`
+      ? `<p style="color:#64748b;text-align:center;padding:24px;">لا توجد طلبات أو قوافل نشطة حالياً.</p>`
       : live.map(t => `
         <div class="driver-box">
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
             <div><strong>${t.leaderName}</strong> <small style="color:#64748b;">(${t.tripId})</small></div>
-            <span class="badge ${t.status === 'PENDING_APPROVAL' ? 'b-pending' : t.status === 'APPROVED' ? 'b-approved' : 'b-active'}">${t.status}</span>
+            <span class="badge ${t.status === 'PENDING_APPROVAL' ? 'b-pending' : t.status === 'APPROVED' ? 'b-approved' : 'b-active'}">
+              ${t.status === 'ACTIVE' ? '<span class="live-dot"></span> ' : ''}${t.status}
+            </span>
           </div>
-          <div style="font-size:13px;margin:8px 0;color:${t.missingSafety.length ? 'var(--red)' : 'var(--green)'};">
+          <div style="font-size:13px;margin:8px 0;color:${(t.missingSafety && t.missingSafety.length) ? 'var(--red)' : 'var(--green)'};">
             <b>معدات السلامة:</b> ${t.safetySummary}
           </div>
-          <div style="font-size:13px;line-height:1.7;">
-            ${t.drivers.map(d => `• ${d.name} [${d.plate}] | ${d.from} ← ${d.to} (${d.phone})`).join("<br>")}
+          <div style="font-size:13px;line-height:1.8;">
+            ${t.drivers.map(d => `• <b>${d.name}</b> [${d.plate}] | ${d.from} ← ${d.to} (${d.phone})`).join("<br>")}
           </div>
-          <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;">
+          <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;">
             ${t.status === "PENDING_APPROVAL" ? `
               <button class="btn btn-green btn-sm" onclick="api({action:'approveTrip',tripId:'${t.tripId}'}).then(()=>refreshData(true))">✅ موافقة على الانطلاق</button>
               <button class="btn btn-red btn-sm" onclick="let r=prompt('سبب الرفض:');if(r!==null)api({action:'rejectTrip',tripId:'${t.tripId}',reason:r}).then(()=>refreshData(true))">❌ رفض</button>
@@ -898,24 +1123,24 @@ function openIssueModal(tripId, idx) {
 
     document.getElementById("notifBadge").textContent = cachedData.notifications.length;
     document.getElementById("notifsContainer").innerHTML = cachedData.notifications.length === 0
-      ? `<p style="color:#64748b;">لا توجد إشعارات حالياً.</p>`
+      ? `<p style="color:#64748b;text-align:center;padding:24px;">لا توجد إشعارات حالياً.</p>`
       : cachedData.notifications.map(n => `
         <div class="notif-item">
-          <strong>${n.title}</strong> — <small style="color:#64748b;">${new Date(n.timestamp).toLocaleString("ar-IQ")}</small>
+          <strong>${n.title}</strong> — <small class="en-date">${formatEnDate(n.timestamp)}</small>
           <div style="margin-top:4px;">${n.message}</div>
         </div>
       `).join("");
 
     document.querySelector("#leadersTable tbody").innerHTML = cachedData.leaders.map(l => `
       <tr>
-        <td>${l.name}</td><td>${l.code}</td><td>${l.phone}</td>
+        <td><b>${l.name}</b></td><td>${l.code}</td><td class="en-date">${l.phone}</td>
         <td><button class="btn btn-red btn-sm" onclick="if(confirm('حذف القائد نهائياً؟'))api({action:'deleteLeader',id:'${l.id}'}).then(()=>refreshData(true))">🗑️ حذف نهائي</button></td>
       </tr>
     `).join("");
 
     const done = cachedData.trips.filter(t => ["COMPLETED", "REJECTED"].includes(t.status));
     document.querySelector("#historyTable tbody").innerHTML = done.length === 0
-      ? `<tr><td colspan="7" style="text-align:center;color:#64748b;">لا توجد رحلات مؤرشفة بعد.</td></tr>`
+      ? `<tr><td colspan="7" style="text-align:center;color:#64748b;padding:20px;">لا توجد رحلات مؤرشفة بعد.</td></tr>`
       : done.map(t => `
         <tr>
           <td style="text-align:center;">
@@ -924,9 +1149,9 @@ function openIssueModal(tripId, idx) {
           <td><b>${t.tripId}</b></td>
           <td>${t.leaderName}</td>
           <td>${t.drivers.map(d => `${d.name} [${d.plate}] (${d.from}←${d.to})`).join(" | ")}</td>
-          <td>${t.safetySummary}</td>
+          <td style="color:${(t.missingSafety && t.missingSafety.length) ? 'var(--red)' : 'var(--green)'};font-weight:600;">${t.safetySummary}</td>
           <td><span class="badge ${t.status === 'COMPLETED' ? 'b-approved' : 'b-rejected'}">${t.status}</span></td>
-          <td style="white-space:nowrap;">${t.createdAt ? new Date(t.createdAt).toLocaleString("ar-IQ") : ""}</td>
+          <td class="en-date" style="white-space:nowrap;">${formatEnDate(t.createdAt)}</td>
         </tr>
       `).join("");
     updateSelectedCountLabel();
@@ -962,7 +1187,7 @@ function openIssueModal(tripId, idx) {
     }
   }
 
-  // تصدير الإكسل مع توسيع عرض الأعمدة تلقائياً + دعم تصدير المحدد فقط أو الكل
+  // تصدير الإكسل احترافي مع ألوان هادئة وتواريخ إنكليزية (123)
   function exportToExcel(onlySelected = false) {
     let targetTrips = cachedData.trips;
     if (onlySelected) {
@@ -971,55 +1196,129 @@ function openIssueModal(tripId, idx) {
     }
     if (targetTrips.length === 0) return alert("لا توجد بيانات للتصدير!");
 
-    const rows = targetTrips.map(t => ({
-      "رقم الرحلة": t.tripId,
-      "التيم ليدر": t.leaderName,
-      "الحالة": t.status,
-      "عدد المركبات": t.drivers.length,
-      "تفاصيل السائقين والمسار": t.drivers.map(d => `${d.name} [${d.plate}] (${d.from} -> ${d.to})`).join(" | "),
-      "معدات السلامة": t.safetySummary,
-      "تعديلات السائقين": (t.changeLogs || []).map(c => c.reason || c.note).join(" | "),
-      "وقت الطلب": t.createdAt ? new Date(t.createdAt).toLocaleString("ar-IQ") : "",
-      "وقت الانطلاق": t.startedAt ? new Date(t.startedAt).toLocaleString("ar-IQ") : "",
-      "وقت الوصول": t.endedAt ? new Date(t.endedAt).toLocaleString("ar-IQ") : ""
-    }));
-    const ws = XLSX.utils.json_to_sheet(rows);
-    ws["!cols"] = [
-      { wch: 14 }, // رقم الرحلة
-      { wch: 18 }, // التيم ليدر
-      { wch: 16 }, // الحالة
-      { wch: 14 }, // عدد المركبات
-      { wch: 48 }, // تفاصيل السائقين والمسار
-      { wch: 55 }, // معدات السلامة
-      { wch: 35 }, // تعديلات السائقين
-      { wch: 24 }, // وقت الطلب
-      { wch: 24 }, // وقت الانطلاق
-      { wch: 24 }  // وقت الوصول
+    const headers = [
+      "رقم الرحلة",
+      "التيم ليدر",
+      "الحالة",
+      "عدد المركبات",
+      "تفاصيل السائقين والمسار",
+      "معدات السلامة (حسب كل سيارة)",
+      "تعديلات / بلاغات",
+      "وقت الطلب (EN)",
+      "وقت الانطلاق (EN)",
+      "وقت الوصول (EN)"
     ];
+
+    const dataRows = targetTrips.map(t => [
+      t.tripId,
+      t.leaderName,
+      t.status,
+      t.drivers.length,
+      t.drivers.map(d => `${d.name} [${d.plate}] (${d.from} -> ${d.to})`).join(" | "),
+      t.safetySummary || "كاملة",
+      (t.changeLogs || []).map(c => c.reason || c.note).join(" | "),
+      formatEnDate(t.createdAt),
+      formatEnDate(t.startedAt),
+      formatEnDate(t.endedAt)
+    ]);
+
+    const ws = XLSX.utils.aoa_to_sheet([headers, ...dataRows]);
+    ws["!cols"] = [
+      { wch: 15 }, { wch: 18 }, { wch: 18 }, { wch: 13 },
+      { wch: 46 }, { wch: 52 }, { wch: 34 }, { wch: 19 }, { wch: 19 }, { wch: 19 }
+    ];
+
+    const borderThin = {
+      top: { style: "thin", color: { rgb: "CBD5E1" } },
+      bottom: { style: "thin", color: { rgb: "CBD5E1" } },
+      left: { style: "thin", color: { rgb: "CBD5E1" } },
+      right: { style: "thin", color: { rgb: "CBD5E1" } }
+    };
+
+    const range = XLSX.utils.decode_range(ws["!ref"]);
+    for (let R = range.s.r; R <= range.e.r; R++) {
+      for (let C = range.s.c; C <= range.e.c; C++) {
+        const ref = XLSX.utils.encode_cell({ r: R, c: C });
+        if (!ws[ref]) continue;
+
+        // رأس الجدول: كحلي ملكي + خط أبيض عريض
+        if (R === 0) {
+          ws[ref].s = {
+            font: { name: "Arial", sz: 11, bold: true, color: { rgb: "FFFFFF" } },
+            fill: { fgColor: { rgb: "0F172A" } },
+            alignment: { horizontal: "center", vertical: "center", wrapText: true },
+            border: borderThin
+          };
+          continue;
+        }
+
+        const val = String(ws[ref].v || "");
+        const zebraBg = R % 2 === 0 ? "F8FAFC" : "FFFFFF";
+        let bg = zebraBg;
+        let fg = "1E293B";
+        let isBold = false;
+
+        // عمود الحالة (index 2)
+        if (C === 2) {
+          isBold = true;
+          if (val === "COMPLETED" || val === "APPROVED") { bg = "DCFCE7"; fg = "166534"; }
+          else if (val === "REJECTED") { bg = "FEE2E2"; fg = "991B1B"; }
+          else if (val === "PENDING_APPROVAL") { bg = "FEF3C7"; fg = "92400E"; }
+          else if (val === "ACTIVE") { bg = "DBEAFE"; fg = "1E40AF"; }
+        }
+        // عمود معدات السلامة (index 5)
+        else if (C === 5) {
+          const trip = targetTrips[R - 1];
+          const hasMissing = trip && trip.missingSafety && trip.missingSafety.length > 0;
+          if (hasMissing || val.includes("ناقص") || val.includes("نقص") || val.includes("غير متوفر")) {
+            bg = "FEE2E2"; fg = "991B1B"; isBold = true;
+          } else {
+            bg = "DCFCE7"; fg = "166534"; isBold = true;
+          }
+        }
+        // عمود البلاغات (index 6)
+        else if (C === 6 && val.trim() !== "") {
+          bg = "FEF3C7"; fg = "92400E";
+        }
+
+        ws[ref].s = {
+          font: { name: "Arial", sz: 10, bold: isBold, color: { rgb: fg } },
+          fill: { fgColor: { rgb: bg } },
+          alignment: {
+            horizontal: (C === 4 || C === 5 || C === 6) ? "right" : "center",
+            vertical: "center",
+            wrapText: true
+          },
+          border: borderThin
+        };
+      }
+    }
+
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, "AlTasweeb_Trips");
     const fileName = onlySelected ? "AlTasweeb_Selected_Report.xlsx" : "AlTasweeb_Full_Report.xlsx";
     XLSX.writeFile(wb, fileName);
   }
 
-  // ====== حفظ مسودة التيم ليدر تلقائياً حتى لا تضيع عند التحديث ======
+  // ====== حفظ مسودة التيم ليدر تلقائياً (تشمل معدات كل سيارة) ======
   function saveLeaderDraft() {
     if (!currentUser || currentUser.role !== "LEADER") return;
     const drivers = [];
     document.querySelectorAll("#driversContainer .driver-box").forEach(box => {
+      const checkedIds = [];
+      box.querySelectorAll(".v-safety-check:checked").forEach(cb => {
+        checkedIds.push(cb.dataset.id);
+      });
       drivers.push({
         name: box.querySelector(".d-name").value,
         plate: box.querySelector(".d-plate").value,
         phone: box.querySelector(".d-phone").value,
         from: box.querySelector(".d-from").value,
-        to: box.querySelector(".d-to").value
+        to: box.querySelector(".d-to").value,
+        checkedIds
       });
     });
-    const safetyChecked = [];
-    document.querySelectorAll(".safety-check:checked").forEach(cb => {
-      safetyChecked.push(cb.dataset.name);
-    });
-    localStorage.setItem(DRAFT_KEY, JSON.stringify({ drivers, safetyChecked }));
+    localStorage.setItem(DRAFT_KEY, JSON.stringify({ drivers }));
   }
 
   function loadLeaderDraft() {
@@ -1038,13 +1337,13 @@ function openIssueModal(tripId, idx) {
           box.querySelector(".d-phone").value = d.phone || "";
           box.querySelector(".d-from").value = d.from || "";
           box.querySelector(".d-to").value = d.to || "";
+          if (Array.isArray(d.checkedIds)) {
+            box.querySelectorAll(".v-safety-check").forEach(cb => {
+              cb.checked = d.checkedIds.includes(cb.dataset.id);
+            });
+            updateVehicleSafetyBadge(box);
+          }
         });
-      }
-      if (Array.isArray(draft.safetyChecked)) {
-        document.querySelectorAll(".safety-check").forEach(cb => {
-          cb.checked = draft.safetyChecked.includes(cb.dataset.name);
-        });
-        updateSafetyBadge();
       }
     } catch (e) {}
   }
