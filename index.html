@@ -690,13 +690,17 @@
   }
 
   // استخراج روابط صور العودة إن وجدت داخل نص ملاحظة العودة أو داخل reason
-  function parseReturnSectionFromLogs(trip) {
+ function parseReturnSectionFromLogs(trip) {
     const returnLogs = (trip.changeLogs || []).filter(c =>
-      String(c.reason || "").includes("العودة") || String(c.reason || "").includes("الإنهاء")
+      c.returnData || String(c.reason || "").includes("العودة") || String(c.reason || "").includes("الإنهاء")
     );
     if (!returnLogs.length) return { logs: [], structured: null };
     let structured = null;
     for (let i = returnLogs.length - 1; i >= 0; i--) {
+      if (returnLogs[i].returnData) {
+        structured = returnLogs[i].returnData;
+        break;
+      }
       const raw = String(returnLogs[i].note || returnLogs[i].reason || "");
       const markerIdx = raw.indexOf("__RETURN_JSON__:");
       if (markerIdx !== -1) {
@@ -708,7 +712,6 @@
     }
     return { logs: returnLogs, structured };
   }
-
   async function api(payload, retries = 1) {
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 18000);
@@ -1128,20 +1131,13 @@
         returnDocs[sec.key] = { note, photos: uploadedList };
         summaryParts.push(`${sec.label}: ${note || "تم التصوير"} ${uploadedList.length ? `[${uploadedList.length} صور]` : ""}`);
       }
-      const payloadData = {
+   const returnReport = {
         confirmedDrivers: true,
         submittedAt: new Date().toISOString(),
+        summary: summaryParts.join(" | "),
         docs: returnDocs
       };
-      await api({
-        action: "changeDriver",
-        tripId,
-        driverIndex: 0,
-        newName: "", newPlate: "", newPhone: "",
-        reason: "🏁 تقرير العودة والإنهاء",
-        note: summaryParts.join(" | ") + "\n__RETURN_JSON__:" + JSON.stringify(payloadData)
-      });
-      await api({ action: "endTrip", tripId });
+      await api({ action: "endTrip", tripId, returnReport });
       closeEndTripModal();
       showToast("✅ تم توثيق العودة وحفظ الصور وإنهاء الرحلة بنجاح");
       await refreshData(true);
