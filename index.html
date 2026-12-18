@@ -689,16 +689,15 @@
     return [];
   }
 
-  // استخراج روابط صور العودة إن وجدت داخل نص ملاحظة العودة
+  // استخراج روابط صور العودة إن وجدت داخل نص ملاحظة العودة أو داخل reason
   function parseReturnSectionFromLogs(trip) {
     const returnLogs = (trip.changeLogs || []).filter(c =>
       String(c.reason || "").includes("العودة") || String(c.reason || "").includes("الإنهاء")
     );
     if (!returnLogs.length) return { logs: [], structured: null };
-    // نحاول استخراج JSON مخزن لصور العودة إن وجد
     let structured = null;
     for (let i = returnLogs.length - 1; i >= 0; i--) {
-      const raw = String(returnLogs[i].note || "");
+      const raw = String(returnLogs[i].note || returnLogs[i].reason || "");
       const markerIdx = raw.indexOf("__RETURN_JSON__:");
       if (markerIdx !== -1) {
         try {
@@ -1436,7 +1435,7 @@
         }
       }
 
-      const cleanTextLogs = returnLogs.map(r => String(r.note || r.reason).split("\n__RETURN_JSON__:")[0]).join("<br>");
+      const cleanTextLogs = returnLogs.map(r => String((r.note || "") + " " + (r.reason || "")).split("__RETURN_JSON__:")[0].trim()).join("<br>");
 
       returnHtml = `
         <h3 style="background:#fef2f2;padding:8px 12px;border-right:4px solid #dc2626;margin-top:20px;">🏁 ثانياً: تقرير العودة والإنهاء (Post-Trip)</h3>
@@ -1508,7 +1507,7 @@
       t.tripId, t.leaderName, t.status, t.drivers.length,
       t.drivers.map(d => `${d.name} [${d.plate}] (${d.from} -> ${d.to})`).join(" | "),
       t.safetySummary || "كاملة",
-      (t.changeLogs || []).map(c => `${c.reason || ""}: ${String(c.note || "").split("\n__RETURN_JSON__:")[0]}`).join(" | "),
+      (t.changeLogs || []).map(c => `${String(c.reason || "").split("__RETURN_JSON__:")[0]} ${String(c.note || "").split("__RETURN_JSON__:")[0]}`.trim()).join(" | "),
       formatEnDate(t.createdAt), formatEnDate(t.startedAt), formatEnDate(t.endedAt)
     ]);
 
