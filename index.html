@@ -528,7 +528,6 @@
   let selectedTripIds = new Set();
   let toastTimer = null;
 
-  // مصفوفات لتخزين أكثر من صورة لكل قسم: key -> Array of { base64, source, isGallery, takenAt, fileDate }
   let vehicleDocsPhotos = {};
   let endTripDocsPhotos = {};
   let vehicleCounter = 0;
@@ -570,7 +569,6 @@
     } catch (e) {}
   }
 
-  // ضغط الصورة وطباعة ختم التاريخ والوقت بالإنكليزي وكشف إن كانت من المعرض
   function processImageFile(file, labelText) {
     return new Promise((resolve, reject) => {
       const nowMs = Date.now();
@@ -684,12 +682,32 @@
     return { url: photoObj.base64, viewUrl: photoObj.base64, source: photoObj.source, isGallery: photoObj.isGallery, takenAt: photoObj.takenAt };
   }
 
-  // دالة مساعدة تدعم الصيغة الجديدة (مصفوفة صور) والقديمة (صورة مفردة)
   function extractEntryPhotos(entry) {
     if (!entry) return [];
     if (Array.isArray(entry.photos) && entry.photos.length > 0) return entry.photos;
     if (entry.photo && entry.photo.url) return [entry.photo];
     return [];
+  }
+
+  // استخراج روابط صور العودة إن وجدت داخل نص ملاحظة العودة
+  function parseReturnSectionFromLogs(trip) {
+    const returnLogs = (trip.changeLogs || []).filter(c =>
+      String(c.reason || "").includes("العودة") || String(c.reason || "").includes("الإنهاء")
+    );
+    if (!returnLogs.length) return { logs: [], structured: null };
+    // نحاول استخراج JSON مخزن لصور العودة إن وجد
+    let structured = null;
+    for (let i = returnLogs.length - 1; i >= 0; i--) {
+      const raw = String(returnLogs[i].note || "");
+      const markerIdx = raw.indexOf("__RETURN_JSON__:");
+      if (markerIdx !== -1) {
+        try {
+          structured = JSON.parse(raw.slice(markerIdx + "__RETURN_JSON__:".length));
+          break;
+        } catch (e) {}
+      }
+    }
+    return { logs: returnLogs, structured };
   }
 
   async function api(payload, retries = 1) {
@@ -804,7 +822,6 @@
     } finally { isFetching = false; }
   }
 
-  // ===== إضافة مركبة مع دعم أكثر من سائق + 4 أقسام توثيق متعددة الصور + 34 بند سلامة =====
   function addVehicleRow() {
     const vId = ++vehicleCounter;
     const container = document.getElementById("driversContainer");
@@ -966,7 +983,7 @@
           if (photoList.length === 0 && !note) {
             throw new Error(`في المركبة [${plate || vId}] قسم "${sec.label}": يرجى التقاط صورة أو كتابة ملاحظة توضيحية (مثلاً: غير متوفر).`);
           }
-         const uploadedList = (await Promise.all(
+          const uploadedList = (await Promise.all(
             photoList.map((p, i) =>
               uploadPhotoIfPossible(p, `Trip_${plate || vId}_${sec.key}_${i + 1}_${Date.now()}.jpg`)
             )
@@ -1064,7 +1081,7 @@
     } finally { isBusyAction = false; }
   }
 
-  // استمارة العودة قبل الإنهاء (دعم أكثر من صورة لكل قسم)
+  // استمارة العودة قبل الإنهاء (دعم أكثر من صورة لكل قسم + حفظ الروابط الكاملة)
   function openEndTripModal(tripId) {
     endTripDocsPhotos = {};
     document.getElementById("etTripId").value = tripId;
@@ -1097,30 +1114,37 @@
     btn.disabled = true; btn.textContent = "⏳ جاري رفع صور العودة وإنهاء الرحلة...";
     isBusyAction = true;
     try {
+      const returnDocs = {};
       const summaryParts = [];
       for (const sec of DOC_SECTIONS) {
         const card = document.querySelector(`#endTripDocsContainer .doc-card[data-etkey="${sec.key}"]`);
         const note = card.querySelector(".et-note").value.trim();
         const photoList = endTripDocsPhotos[sec.key] || [];
         if (photoList.length === 0 && !note) throw new Error(`قسم "${sec.label}": التقط صورة عودة أو اكتب ملاحظة.`);
-       const uploadedUrls = (await Promise.all(
+        const uploadedList = (await Promise.all(
           photoList.map((p, i) =>
             uploadPhotoIfPossible(p, `Return_${tripId}_${sec.key}_${i + 1}_${Date.now()}.jpg`)
           )
-        )).filter(up => up && up.url).map(up => up.url);
-        summaryParts.push(`${sec.label}: ${note || "تم التصوير"} ${uploadedUrls.length ? `[${uploadedUrls.length} صور]` : ""}`);
+        )).filter(Boolean);
+        returnDocs[sec.key] = { note, photos: uploadedList };
+        summaryParts.push(`${sec.label}: ${note || "تم التصوير"} ${uploadedList.length ? `[${uploadedList.length} صور]` : ""}`);
       }
+      const payloadData = {
+        confirmedDrivers: true,
+        submittedAt: new Date().toISOString(),
+        docs: returnDocs
+      };
       await api({
         action: "changeDriver",
         tripId,
         driverIndex: 0,
         newName: "", newPlate: "", newPhone: "",
         reason: "🏁 تقرير العودة والإنهاء",
-        note: summaryParts.join(" | ")
+        note: summaryParts.join(" | ") + "\n__RETURN_JSON__:" + JSON.stringify(payloadData)
       });
       await api({ action: "endTrip", tripId });
       closeEndTripModal();
-      showToast("✅ تم توثيق العودة وإنهاء الرحلة بنجاح");
+      showToast("✅ تم توثيق العودة وحفظ الصور وإنهاء الرحلة بنجاح");
       await refreshData(true);
     } catch (e) {
       alert("⚠️ " + e.message);
@@ -1266,12 +1290,17 @@
             ${t.drivers.map(d => `• <b>${d.name}</b> [${d.plate}] | ${d.from} ← ${d.to} (${d.phone})`).join("<br>")}
           </div>
           ${renderAdminPhotosHtml(t)}
-          <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;">
+          <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
             ${t.status === "PENDING_APPROVAL" ? `
               <button class="btn btn-green btn-sm" onclick="api({action:'approveTrip',tripId:'${t.tripId}'}).then(()=>refreshData(true))">✅ موافقة على الانطلاق</button>
               <button class="btn btn-red btn-sm" onclick="let r=prompt('سبب الرفض:');if(r!==null)api({action:'rejectTrip',tripId:'${t.tripId}',reason:r}).then(()=>refreshData(true))">❌ رفض</button>
             ` : ""}
-            <button class="btn btn-navy btn-sm" onclick="printTripPDF('${t.tripId}')">🖨️ طباعة / PDF مع الصور</button>
+            <select class="btn btn-outline btn-sm" style="width:auto;padding:5px 8px;" onchange="if(this.value){printTripPDF('${t.tripId}', this.value); this.value='';}">
+              <option value="">🖨️ طباعة / PDF...</option>
+              <option value="departure">🚗 تقرير الانطلاق فقط (Pre-Trip)</option>
+              <option value="return">🏁 تقرير العودة والإنهاء فقط (Post-Trip)</option>
+              <option value="both">📑 التقرير الشامل (الانطلاق + العودة)</option>
+            </select>
             <button class="btn btn-outline btn-sm" onclick="adminCloseTrip('${t.tripId}')">🏁 إغلاق إداري</button>
           </div>
         </div>
@@ -1308,62 +1337,133 @@
           <td style="color:${(t.missingSafety && t.missingSafety.length) ? 'var(--red)' : 'var(--green)'};font-weight:600;">${t.safetySummary}</td>
           <td><span class="badge ${t.status === 'COMPLETED' ? 'b-approved' : 'b-rejected'}">${t.status}</span></td>
           <td class="en-date" style="white-space:nowrap;">${formatEnDate(t.createdAt)}</td>
-          <td><button class="btn btn-navy btn-sm" onclick="printTripPDF('${t.tripId}')">🖨️ PDF</button></td>
+          <td>
+            <select class="btn btn-outline btn-sm" style="width:auto;padding:4px 6px;" onchange="if(this.value){printTripPDF('${t.tripId}', this.value); this.value='';}">
+              <option value="">🖨️ PDF...</option>
+              <option value="departure">تقرير الانطلاق</option>
+              <option value="return">تقرير العودة والإنهاء</option>
+              <option value="both">التقرير الشامل</option>
+            </select>
+          </td>
         </tr>
       `).join("");
     updateSelectedCountLabel();
   }
 
-  // ===== طباعة / حفظ تقرير PDF كامل مع جميع الصور =====
-  function printTripPDF(tripId) {
+  // ===== طباعة / حفظ تقرير PDF (الانطلاق / العودة والإنهاء / التقرير الشامل) =====
+  function printTripPDF(tripId, mode = "both") {
     const t = cachedData.trips.find(x => x.tripId === tripId);
     if (!t) return;
     const win = window.open("", "_blank");
-    const photosBlocks = [];
-    (t.drivers || []).forEach(d => {
-      if (!d.docs) return;
-      DOC_SECTIONS.forEach(sec => {
-        const entry = d.docs[sec.key];
-        if (!entry) return;
-        const photos = extractEntryPhotos(entry);
-        const imgsHtml = photos.length
-          ? photos.map((p, idx) => `
-              <div style="margin-top:6px;">
-                <img src="${p.url}" style="max-width:100%;max-height:220px;border-radius:6px;border:1px solid #e2e8f0;" />
-                <div style="font-size:11px;color:#64748b;margin-top:2px;">صورة ${idx + 1}: ${p.source || ""}</div>
-              </div>
-            `).join("")
-          : `<div style="font-size:11px;color:#991b1b;">لم يتم إرفاق صورة</div>`;
 
-        photosBlocks.push(`
-          <div style="border:1px solid #cbd5e1;border-radius:8px;padding:10px;page-break-inside:avoid;">
-            <div style="font-weight:bold;color:#0f172a;margin-bottom:4px;">[${d.plate}] ${sec.icon} ${sec.label} ${photos.length ? `(${photos.length} صور)` : ""}</div>
-            <div style="font-size:12px;color:#334155;margin-bottom:6px;"><b>الملاحظة:</b> ${entry.note || "لا توجد"}</div>
-            ${imgsHtml}
-          </div>
-        `);
+    const modeTitle = mode === "departure" ? "تقرير الانطلاق (ما قبل المهمة / Pre-Trip)"
+                    : mode === "return"    ? "تقرير العودة والإنهاء (ما بعد المهمة / Post-Trip)"
+                    : "التقرير الشامل (الانطلاق + العودة والإنهاء)";
+
+    // 1. قسم الانطلاق
+    let departureHtml = "";
+    if (mode === "departure" || mode === "both") {
+      const photosBlocks = [];
+      (t.drivers || []).forEach(d => {
+        if (!d.docs) return;
+        DOC_SECTIONS.forEach(sec => {
+          const entry = d.docs[sec.key];
+          if (!entry) return;
+          const photos = extractEntryPhotos(entry);
+          const imgsHtml = photos.length
+            ? photos.map((p, idx) => `
+                <div style="margin-top:6px;">
+                  <img src="${p.url}" style="max-width:100%;max-height:220px;border-radius:6px;border:1px solid #e2e8f0;" />
+                  <div style="font-size:11px;color:#64748b;margin-top:2px;">صورة ${idx + 1}: ${p.source || ""}</div>
+                </div>
+              `).join("")
+            : `<div style="font-size:11px;color:#991b1b;">لم يتم إرفاق صورة</div>`;
+
+          photosBlocks.push(`
+            <div style="border:1px solid #cbd5e1;border-radius:8px;padding:10px;page-break-inside:avoid;">
+              <div style="font-weight:bold;color:#0f172a;margin-bottom:4px;">[${d.plate}] ${sec.icon} ${sec.label} ${photos.length ? `(${photos.length} صور)` : ""}</div>
+              <div style="font-size:12px;color:#334155;margin-bottom:6px;"><b>الملاحظة:</b> ${entry.note || "لا توجد"}</div>
+              ${imgsHtml}
+            </div>
+          `);
+        });
       });
-    });
+
+      departureHtml = `
+        <h3 style="background:#f1f5f9;padding:8px 12px;border-right:4px solid #0f172a;">🚗 أولاً: تقرير الانطلاق (Pre-Trip)</h3>
+        <table><thead><tr><th>اللوحة</th><th>السائقون</th><th>الهواتف</th><th>المسار</th></tr></thead><tbody>
+          ${(t.drivers || []).map(d => `<tr><td>${d.plate}</td><td>${d.name}</td><td style="direction:ltr;">${d.phone}</td><td>${d.from} ← ${d.to}</td></tr>`).join("")}
+        </tbody></table>
+        <table><tr><th>معدات السلامة (34 بنداً)</th><td>${t.safetySummary || "كاملة"}</td></tr></table>
+        ${photosBlocks.length ? `<h4>📷 صور وتوثيق الانطلاق</h4><div class="grid">${photosBlocks.join("")}</div>` : ""}
+      `;
+    }
+
+    // 2. قسم العودة والإنهاء
+    let returnHtml = "";
+    if (mode === "return" || mode === "both") {
+      const { logs: returnLogs, structured } = parseReturnSectionFromLogs(t);
+      const otherLogs = (t.changeLogs || []).filter(c =>
+        !(String(c.reason || "").includes("العودة") || String(c.reason || "").includes("الإنهاء"))
+      );
+
+      let returnBlocksHtml = "";
+      if (structured && structured.docs) {
+        const blocks = [];
+        DOC_SECTIONS.forEach(sec => {
+          const entry = structured.docs[sec.key];
+          if (!entry) return;
+          const photos = extractEntryPhotos(entry);
+          const imgsHtml = photos.length
+            ? photos.map((p, idx) => `
+                <div style="margin-top:6px;">
+                  <img src="${p.url}" style="max-width:100%;max-height:220px;border-radius:6px;border:1px solid #e2e8f0;" />
+                  <div style="font-size:11px;color:#64748b;margin-top:2px;">صورة عودة ${idx + 1}: ${p.source || ""}</div>
+                </div>
+              `).join("")
+            : `<div style="font-size:11px;color:#991b1b;">لم يتم إرفاق صورة</div>`;
+
+          blocks.push(`
+            <div style="border:1px solid #cbd5e1;border-radius:8px;padding:10px;page-break-inside:avoid;">
+              <div style="font-weight:bold;color:#0f172a;margin-bottom:4px;">${sec.icon} إرجاع: ${sec.label} ${photos.length ? `(${photos.length} صور)` : ""}</div>
+              <div style="font-size:12px;color:#334155;margin-bottom:6px;"><b>الملاحظة:</b> ${entry.note || "لا توجد"}</div>
+              ${imgsHtml}
+            </div>
+          `);
+        });
+        if (blocks.length) {
+          returnBlocksHtml = `<h4>📷 صور وتوثيق العودة والإنهاء</h4><div class="grid">${blocks.join("")}</div>`;
+        }
+      }
+
+      const cleanTextLogs = returnLogs.map(r => String(r.note || r.reason).split("\n__RETURN_JSON__:")[0]).join("<br>");
+
+      returnHtml = `
+        <h3 style="background:#fef2f2;padding:8px 12px;border-right:4px solid #dc2626;margin-top:20px;">🏁 ثانياً: تقرير العودة والإنهاء (Post-Trip)</h3>
+        <table>
+          <tr><th>وقت الوصول / الإنهاء</th><td style="direction:ltr;">${formatEnDate(t.endedAt) || "لم تُغلق بعد"}</td></tr>
+          <tr><th>تأكيد عودة السواق</th><td>${structured && structured.confirmedDrivers ? "✅ تم التأكيد على عودة جميع السواق سالمين" : "—"}</td></tr>
+          <tr><th>ملخص وملاحظات العودة</th><td>${cleanTextLogs || "لا توجد بيانات عودة مسجلة بعد"}</td></tr>
+        </table>
+        ${returnBlocksHtml}
+        ${otherLogs.length ? `<h4>⚠️ البلاغات والتعديلات أثناء المهمة</h4><ul>${otherLogs.map(c => `<li><b>${c.reason || ""}:</b> ${c.note || ""}</li>`).join("")}</ul>` : ""}
+      `;
+    }
 
     win.document.write(`
-      <html lang="ar" dir="rtl"><head><title>تقرير رحلة ${t.tripId}</title>
-      <style>body{font-family:Arial,sans-serif;padding:24px;color:#0f172a;} table{width:100%;border-collapse:collapse;margin:14px 0;} th,td{border:1px solid #cbd5e1;padding:8px;font-size:13px;text-align:right;} th{background:#0f172a;color:#fff;} .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;}</style>
+      <html lang="ar" dir="rtl"><head><title>${modeTitle} - ${t.tripId}</title>
+      <style>body{font-family:Arial,sans-serif;padding:24px;color:#0f172a;} table{width:100%;border-collapse:collapse;margin:12px 0;} th,td{border:1px solid #cbd5e1;padding:8px;font-size:13px;text-align:right;} th{background:#0f172a;color:#fff;} .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;}</style>
       </head><body>
       <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #c9a227;padding-bottom:10px;">
-        <div><h2 style="margin:0;">🛡️ شركة التصويب للحراسة والأمن</h2><small>AL-TASWEEB CO. — تقرير رحلة رسمي</small></div>
+        <div><h2 style="margin:0;">🛡️ شركة التصويب للحراسة والأمن</h2><small>AL-TASWEEB CO. — ${modeTitle}</small></div>
         <div style="text-align:left;direction:ltr;"><b>Trip ID:</b> ${t.tripId}<br><b>Status:</b> ${t.status}</div>
       </div>
       <table>
         <tr><th>التيم ليدر</th><td>${t.leaderName}</td><th>وقت الطلب</th><td style="direction:ltr;">${formatEnDate(t.createdAt)}</td></tr>
-        <tr><th>وقت الانطلاق</th><td style="direction:ltr;">${formatEnDate(t.startedAt)}</td><th>وقت الوصول</th><td style="direction:ltr;">${formatEnDate(t.endedAt)}</td></tr>
-        <tr><th>معدات السلامة</th><td colspan="3">${t.safetySummary}</td></tr>
+        <tr><th>وقت الانطلاق</th><td style="direction:ltr;">${formatEnDate(t.startedAt) || "—"}</td><th>وقت الوصول</th><td style="direction:ltr;">${formatEnDate(t.endedAt) || "—"}</td></tr>
       </table>
-      <h3>🚙 المركبات والسائقون</h3>
-      <table><thead><tr><th>اللوحة</th><th>السائقون</th><th>الهواتف</th><th>المسار</th></tr></thead><tbody>
-        ${(t.drivers || []).map(d => `<tr><td>${d.plate}</td><td>${d.name}</td><td style="direction:ltr;">${d.phone}</td><td>${d.from} ← ${d.to}</td></tr>`).join("")}
-      </tbody></table>
-      ${(t.changeLogs && t.changeLogs.length) ? `<h3>⚠️ البلاغات والتعديلات وتقرير العودة</h3><ul>${t.changeLogs.map(c => `<li><b>${c.reason || ""}:</b> ${c.note || ""}</li>`).join("")}</ul>` : ""}
-      ${photosBlocks.length ? `<h3>📷 الصور والتوثيق الميداني</h3><div class="grid">${photosBlocks.join("")}</div>` : ""}
+      ${departureHtml}
+      ${returnHtml}
       <script>window.onload=()=>setTimeout(()=>window.print(),400);<\/script>
       </body></html>
     `);
@@ -1391,7 +1491,6 @@
     finally { isBusyAction = false; }
   }
 
-  // ===== تصدير الإكسل الملوّن الاحترافي =====
   function exportToExcel(onlySelected = false) {
     let targetTrips = cachedData.trips;
     if (onlySelected) {
@@ -1409,7 +1508,7 @@
       t.tripId, t.leaderName, t.status, t.drivers.length,
       t.drivers.map(d => `${d.name} [${d.plate}] (${d.from} -> ${d.to})`).join(" | "),
       t.safetySummary || "كاملة",
-      (t.changeLogs || []).map(c => `${c.reason || ""}: ${c.note || ""}`).join(" | "),
+      (t.changeLogs || []).map(c => `${c.reason || ""}: ${String(c.note || "").split("\n__RETURN_JSON__:")[0]}`).join(" | "),
       formatEnDate(t.createdAt), formatEnDate(t.startedAt), formatEnDate(t.endedAt)
     ]);
 
