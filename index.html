@@ -165,6 +165,7 @@
       cursor: pointer; transition: .2s;
     }
     .photo-btn:hover { background: var(--gold-soft); border-color: var(--gold); }
+    .photo-list-wrap { display: flex; flex-direction: column; gap: 6px; }
     .photo-preview-wrap {
       display: flex; align-items: center; gap: 8px; background: #f8fafc;
       padding: 6px; border-radius: 8px; border: 1px solid var(--border);
@@ -267,7 +268,7 @@
     <div class="card" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;border-right:5px solid var(--gold);">
       <div>
         <strong id="leaderNameDisplay" style="font-size:18px;color:var(--navy);"></strong>
-        <div style="font-size:12.5px;color:#64748b;">بوابة القائد الميداني — تصوير مباشر + فحص شامل لكل مركبة</div>
+        <div style="font-size:12.5px;color:#64748b;">بوابة القائد الميداني — تصوير مباشر (متعدد الصور) + فحص شامل لكل مركبة</div>
       </div>
       <div class="btn-group">
         <span id="leaderSyncStatus" class="badge b-active"><span class="live-dot"></span> متصل لحظياً</span>
@@ -280,7 +281,7 @@
     <div id="leaderNewTripCard" class="card">
       <div class="toolbar">
         <h3 style="margin:0;color:var(--navy);">🚚 تجهيز قافلة وطلب موافقة انطلاق</h3>
-        <span class="badge b-done">التقاط مباشر + ملاحظات لكل قسم</span>
+        <span class="badge b-done">أكثر من صورة + ملاحظات لكل قسم</span>
       </div>
       <div id="driversContainer"></div>
       <div style="margin:12px 0 20px;">
@@ -445,7 +446,7 @@
 <div id="endTripModal" class="modal-bg hidden">
   <div class="modal" style="max-width:600px;">
     <h3 style="margin-top:0;color:var(--red);">🏁 استمارة العودة وتأكيد إنهاء الرحلة</h3>
-    <p style="font-size:12.5px;color:#64748b;margin-top:-6px;">يرجى تأكيد عودة السواق وإرفاق صور إرجاع التصاريح والسلاح وفحص الصيانة (أو كتابة ملاحظة توضيحية).</p>
+    <p style="font-size:12.5px;color:#64748b;margin-top:-6px;">يرجى تأكيد عودة السواق وإرفاق صور إرجاع التصاريح والسلاح وفحص الصيانة (يمكنك إضافة أكثر من صورة لكل قسم أو كتابة ملاحظة توضيحية).</p>
     <input type="hidden" id="etTripId" />
     <label style="display:flex;align-items:center;gap:8px;background:#dcfce7;padding:10px;border-radius:10px;font-weight:800;color:#166534;margin-bottom:10px;cursor:pointer;">
       <input type="checkbox" id="etDriversConfirm" style="width:20px;height:20px;accent-color:var(--green);" />
@@ -473,7 +474,6 @@
 <script>
   const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzgFDqBk4QzsoiKrSZvQ-6IfDg4TgR4AT-Rkuho43sasGs6FYatS3L6G4vSsv6LGL7hZA/exec";
   const ADMIN_PASS = "9090";
-  const DRAFT_KEY = "altasweeb_leader_draft_v3";
 
   const DOC_SECTIONS = [
     { key: "regPermit", label: "السنويات والتصاريح الأمنية", icon: "🪪", placeholder: "ملاحظة (مثلاً: التصريح قيد التجديد / منتهي)..." },
@@ -527,9 +527,10 @@
   let isBusyAction = false;
   let selectedTripIds = new Set();
   let toastTimer = null;
-  // تخزين الصور الملتقطة مؤقتاً قبل الإرسال
-  let vehicleDocsPhotos = {}; // key: `${vId}_${docKey}` -> { url, base64, source, takenAt }
-  let endTripDocsPhotos = {}; // key: docKey -> { url, base64, source, takenAt }
+
+  // مصفوفات لتخزين أكثر من صورة لكل قسم: key -> Array of { base64, source, isGallery, takenAt, fileDate }
+  let vehicleDocsPhotos = {};
+  let endTripDocsPhotos = {};
   let vehicleCounter = 0;
 
   function formatEnDate(val) {
@@ -574,7 +575,7 @@
     return new Promise((resolve, reject) => {
       const nowMs = Date.now();
       const diffSec = Math.abs(nowMs - (file.lastModified || nowMs)) / 1000;
-      const isGallery = diffSec > 120; // إذا فرق الوقت أكثر من دقيقتين غالباً من المعرض
+      const isGallery = diffSec > 120;
       const fileDateStr = formatEnDate(file.lastModified || nowMs);
       const sourceLabel = isGallery
         ? `⚠️ تم اختيارها من المعرض | تاريخ الملف: ${fileDateStr}`
@@ -594,7 +595,6 @@
           const ctx = canvas.getContext("2d");
           ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
 
-          // شريط ختم التاريخ والوقت أسفل الصورة
           const barH = Math.max(30, Math.round(canvas.height * 0.065));
           ctx.fillStyle = isGallery ? "rgba(180, 83, 9, 0.85)" : "rgba(15, 23, 42, 0.82)";
           ctx.fillRect(0, canvas.height - barH, canvas.width, barH);
@@ -618,33 +618,54 @@
     });
   }
 
-  async function handlePhotoSelected(input, targetObj, key, previewId, labelText) {
+  function renderPhotosPreview(key, previewId, isEnd) {
+    const store = isEnd ? endTripDocsPhotos : vehicleDocsPhotos;
+    const list = store[key] || [];
+    const prevEl = document.getElementById(previewId);
+    const btnTextEl = document.getElementById(`btntxt_${previewId}`);
+    if (btnTextEl) {
+      btnTextEl.textContent = list.length > 0 ? `➕ التقاط صورة إضافية (${list.length})` : "📷 التقاط صورة مباشرة";
+    }
+    if (!prevEl) return;
+    prevEl.innerHTML = list.map((p, idx) => `
+      <div class="photo-preview-wrap">
+        <img class="photo-thumb" src="${p.base64}" onclick="openLightbox('${p.base64}', '${p.source}')" />
+        <div class="photo-meta">
+          <div style="font-weight:700;color:${p.isGallery ? '#b45309' : '#166534'};">صورة ${idx + 1}: ${p.source}</div>
+          <button type="button" class="btn btn-red btn-sm" style="padding:2px 7px;font-size:11px;margin-top:4px;" onclick="deletePhotoItem('${key}', ${idx}, '${previewId}', ${isEnd})">حذف ✖</button>
+        </div>
+      </div>
+    `).join("");
+  }
+
+  async function handlePhotoSelected(input, isEnd, key, previewId, labelText) {
     const file = input.files && input.files[0];
     if (!file) return;
+    const store = isEnd ? endTripDocsPhotos : vehicleDocsPhotos;
+    if (!Array.isArray(store[key])) store[key] = [];
     const prevEl = document.getElementById(previewId);
-    prevEl.innerHTML = `<span style="font-size:12px;color:#64748b;">⏳ جاري معالجة الصورة...</span>`;
+    const loadingSpan = document.createElement("div");
+    loadingSpan.style.cssText = "font-size:12px;color:#64748b;";
+    loadingSpan.textContent = "⏳ جاري معالجة وإضافة الصورة...";
+    prevEl.appendChild(loadingSpan);
     try {
       const processed = await processImageFile(file, labelText);
-      targetObj[key] = processed;
-      prevEl.innerHTML = `
-        <div class="photo-preview-wrap">
-          <img class="photo-thumb" src="${processed.base64}" onclick="openLightbox('${processed.base64}', '${processed.source}')" />
-          <div class="photo-meta">
-            <div style="font-weight:700;color:${processed.isGallery ? '#b45309' : '#166534'};">${processed.source}</div>
-            <button type="button" class="btn btn-red btn-sm" style="padding:2px 7px;font-size:11px;margin-top:4px;" onclick="deletePhoto('${key}', '${previewId}', ${targetObj === endTripDocsPhotos})">حذف</button>
-          </div>
-        </div>
-      `;
+      store[key].push(processed);
+      renderPhotosPreview(key, previewId, isEnd);
     } catch (e) {
-      prevEl.innerHTML = `<span style="color:var(--red);font-size:12px;">❌ ${e.message}</span>`;
+      loadingSpan.style.color = "var(--red)";
+      loadingSpan.textContent = "❌ " + e.message;
+    } finally {
+      input.value = "";
     }
   }
 
-  function deletePhoto(key, previewId, isEnd) {
-    if (isEnd) delete endTripDocsPhotos[key];
-    else delete vehicleDocsPhotos[key];
-    const el = document.getElementById(previewId);
-    if (el) el.innerHTML = "";
+  function deletePhotoItem(key, idx, previewId, isEnd) {
+    const store = isEnd ? endTripDocsPhotos : vehicleDocsPhotos;
+    if (Array.isArray(store[key])) {
+      store[key].splice(idx, 1);
+    }
+    renderPhotosPreview(key, previewId, isEnd);
   }
 
   async function uploadPhotoIfPossible(photoObj, fileName) {
@@ -660,8 +681,15 @@
         return { url: res.url, viewUrl: res.viewUrl || res.url, source: photoObj.source, isGallery: photoObj.isGallery, takenAt: photoObj.takenAt };
       }
     } catch (e) {}
-    // إذا ما مضافة دالة uploadPhoto في Code.gs بعد، نخزن رابط Base64 مصغر حتى يشتغل فوراً
     return { url: photoObj.base64, viewUrl: photoObj.base64, source: photoObj.source, isGallery: photoObj.isGallery, takenAt: photoObj.takenAt };
+  }
+
+  // دالة مساعدة تدعم الصيغة الجديدة (مصفوفة صور) والقديمة (صورة مفردة)
+  function extractEntryPhotos(entry) {
+    if (!entry) return [];
+    if (Array.isArray(entry.photos) && entry.photos.length > 0) return entry.photos;
+    if (entry.photo && entry.photo.url) return [entry.photo];
+    return [];
   }
 
   async function api(payload, retries = 1) {
@@ -776,7 +804,7 @@
     } finally { isFetching = false; }
   }
 
-  // ===== إضافة مركبة مع دعم أكثر من سائق + 4 أقسام توثيق + 34 بند سلامة =====
+  // ===== إضافة مركبة مع دعم أكثر من سائق + 4 أقسام توثيق متعددة الصور + 34 بند سلامة =====
   function addVehicleRow() {
     const vId = ++vehicleCounter;
     const container = document.getElementById("driversContainer");
@@ -799,7 +827,6 @@
         <input class="d-to" placeholder="الوجهة" />
       </div>
 
-      <!-- السائقين (سائقين أو أكثر لنفس السيارة) -->
       <div style="margin-top:10px;">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
           <strong style="font-size:13px;color:var(--navy);">👨‍✈️ السائقون المرافقون لهذه المركبة:</strong>
@@ -814,7 +841,6 @@
         </div>
       </div>
 
-      <!-- الأقسام الأربعة للتوثيق والصور المباشرة والملاحظات -->
       <div class="docs-grid">
         ${DOC_SECTIONS.map(sec => {
           const pKey = `v${vId}_${sec.key}`;
@@ -825,18 +851,17 @@
                 <label><input type="checkbox" class="doc-check" /> ${sec.icon} ${sec.label}</label>
               </div>
               <label class="photo-btn">
-                📷 التقاط صورة مباشرة
+                <span id="btntxt_${prevId}">📷 التقاط صورة مباشرة</span>
                 <input type="file" accept="image/*" capture="environment" class="hidden"
-                  onchange="handlePhotoSelected(this, vehicleDocsPhotos, '${pKey}', '${prevId}', '${sec.label}')" />
+                  onchange="handlePhotoSelected(this, false, '${pKey}', '${prevId}', '${sec.label}')" />
               </label>
-              <div id="${prevId}"></div>
+              <div id="${prevId}" class="photo-list-wrap"></div>
               <textarea class="doc-note" rows="2" placeholder="${sec.placeholder}"></textarea>
             </div>
           `;
         }).join("")}
       </div>
 
-      <!-- قائمة معدات السلامة المنسدلة لكل سيارة -->
       <div class="v-safety-wrap">
         <button type="button" class="safety-toggle" onclick="this.nextElementSibling.classList.toggle('hidden');this.classList.toggle('open');">
           <span>📋 معدات السلامة لهذه السيارة (34 بنداً)</span>
@@ -931,22 +956,22 @@
         });
         if (!plate && subDrivers.length === 0) continue;
 
-        // التحقق من الأقسام الأربعة: إذا ماكو صورة لازم يكتب ملاحظة
         const docs = {};
         for (const sec of DOC_SECTIONS) {
           const card = box.querySelector(`.doc-card[data-dockey="${sec.key}"]`);
           const checked = card.querySelector(".doc-check").checked;
           const note = card.querySelector(".doc-note").value.trim();
           const pKey = `v${vId}_${sec.key}`;
-          const photoObj = vehicleDocsPhotos[pKey] || null;
-          if (!photoObj && !note) {
+          const photoList = vehicleDocsPhotos[pKey] || [];
+          if (photoList.length === 0 && !note) {
             throw new Error(`في المركبة [${plate || vId}] قسم "${sec.label}": يرجى التقاط صورة أو كتابة ملاحظة توضيحية (مثلاً: غير متوفر).`);
           }
-          let uploaded = null;
-          if (photoObj) {
-            uploaded = await uploadPhotoIfPossible(photoObj, `Trip_${plate || vId}_${sec.key}_${Date.now()}.jpg`);
+          const uploadedList = [];
+          for (let i = 0; i < photoList.length; i++) {
+            const up = await uploadPhotoIfPossible(photoList[i], `Trip_${plate || vId}_${sec.key}_${i + 1}_${Date.now()}.jpg`);
+            if (up) uploadedList.push(up);
           }
-          docs[sec.key] = { checked, note, photo: uploaded };
+          docs[sec.key] = { checked, note, photos: uploadedList, photo: uploadedList[0] || null };
         }
 
         const missingSafety = [];
@@ -1039,23 +1064,26 @@
     } finally { isBusyAction = false; }
   }
 
-  // استمارة العودة قبل الإنهاء
+  // استمارة العودة قبل الإنهاء (دعم أكثر من صورة لكل قسم)
   function openEndTripModal(tripId) {
     endTripDocsPhotos = {};
     document.getElementById("etTripId").value = tripId;
     document.getElementById("etDriversConfirm").checked = false;
-    document.getElementById("endTripDocsContainer").innerHTML = DOC_SECTIONS.map(sec => `
-      <div class="doc-card" data-etkey="${sec.key}">
-        <div class="doc-header"><span>${sec.icon} إرجاع: ${sec.label}</span></div>
-        <label class="photo-btn">
-          📷 التقاط صورة عودة مباشرة
-          <input type="file" accept="image/*" capture="environment" class="hidden"
-            onchange="handlePhotoSelected(this, endTripDocsPhotos, '${sec.key}', 'etprev_${sec.key}', 'عودة - ${sec.label}')" />
-        </label>
-        <div id="etprev_${sec.key}"></div>
-        <textarea class="et-note" rows="2" placeholder="${sec.placeholder}"></textarea>
-      </div>
-    `).join("");
+    document.getElementById("endTripDocsContainer").innerHTML = DOC_SECTIONS.map(sec => {
+      const prevId = `etprev_${sec.key}`;
+      return `
+        <div class="doc-card" data-etkey="${sec.key}">
+          <div class="doc-header"><span>${sec.icon} إرجاع: ${sec.label}</span></div>
+          <label class="photo-btn">
+            <span id="btntxt_${prevId}">📷 التقاط صورة عودة مباشرة</span>
+            <input type="file" accept="image/*" capture="environment" class="hidden"
+              onchange="handlePhotoSelected(this, true, '${sec.key}', '${prevId}', 'عودة - ${sec.label}')" />
+          </label>
+          <div id="${prevId}" class="photo-list-wrap"></div>
+          <textarea class="et-note" rows="2" placeholder="${sec.placeholder}"></textarea>
+        </div>
+      `;
+    }).join("");
     document.getElementById("endTripModal").classList.remove("hidden");
   }
   function closeEndTripModal() { document.getElementById("endTripModal").classList.add("hidden"); }
@@ -1073,13 +1101,15 @@
       for (const sec of DOC_SECTIONS) {
         const card = document.querySelector(`#endTripDocsContainer .doc-card[data-etkey="${sec.key}"]`);
         const note = card.querySelector(".et-note").value.trim();
-        const photoObj = endTripDocsPhotos[sec.key] || null;
-        if (!photoObj && !note) throw new Error(`قسم "${sec.label}": التقط صورة عودة أو اكتب ملاحظة.`);
-        let uploaded = null;
-        if (photoObj) uploaded = await uploadPhotoIfPossible(photoObj, `Return_${tripId}_${sec.key}_${Date.now()}.jpg`);
-        summaryParts.push(`${sec.label}: ${note || "تم التصوير"} ${uploaded ? "[صورة]" : ""}`);
+        const photoList = endTripDocsPhotos[sec.key] || [];
+        if (photoList.length === 0 && !note) throw new Error(`قسم "${sec.label}": التقط صورة عودة أو اكتب ملاحظة.`);
+        const uploadedUrls = [];
+        for (let i = 0; i < photoList.length; i++) {
+          const up = await uploadPhotoIfPossible(photoList[i], `Return_${tripId}_${sec.key}_${i + 1}_${Date.now()}.jpg`);
+          if (up && up.url) uploadedUrls.push(up.url);
+        }
+        summaryParts.push(`${sec.label}: ${note || "تم التصوير"} ${uploadedUrls.length ? `[${uploadedUrls.length} صور]` : ""}`);
       }
-      // إرسال ملاحظة العودة وإغلاق الرحلة
       await api({
         action: "changeDriver",
         tripId,
@@ -1196,13 +1226,16 @@
       DOC_SECTIONS.forEach(sec => {
         const entry = d.docs[sec.key];
         if (!entry) return;
-        if (entry.photo && entry.photo.url) {
-          chips.push(`
-            <div class="admin-photo-chip">
-              <img src="${entry.photo.url}" onclick="openLightbox('${entry.photo.url}', '[${d.plate}] ${sec.label} — ${entry.photo.source || ""}')" />
-              <div><b>${sec.icon} ${sec.label}</b><br><small style="color:#64748b;">${entry.note || ""}</small></div>
-            </div>
-          `);
+        const photos = extractEntryPhotos(entry);
+        if (photos.length > 0) {
+          photos.forEach((p, idx) => {
+            chips.push(`
+              <div class="admin-photo-chip">
+                <img src="${p.url}" onclick="openLightbox('${p.url}', '[${d.plate}] ${sec.label} (${idx + 1}/${photos.length}) — ${p.source || ""}')" />
+                <div><b>${sec.icon} ${sec.label} (${idx + 1})</b><br><small style="color:#64748b;">${entry.note || ""}</small></div>
+              </div>
+            `);
+          });
         } else if (entry.note) {
           chips.push(`<div class="admin-photo-chip"><b>${sec.icon} ${sec.label}:</b>&nbsp;<span>${entry.note}</span></div>`);
         }
@@ -1281,7 +1314,7 @@
     updateSelectedCountLabel();
   }
 
-  // ===== طباعة / حفظ تقرير PDF كامل مع الصور =====
+  // ===== طباعة / حفظ تقرير PDF كامل مع جميع الصور =====
   function printTripPDF(tripId) {
     const t = cachedData.trips.find(x => x.tripId === tripId);
     if (!t) return;
@@ -1292,14 +1325,21 @@
       DOC_SECTIONS.forEach(sec => {
         const entry = d.docs[sec.key];
         if (!entry) return;
+        const photos = extractEntryPhotos(entry);
+        const imgsHtml = photos.length
+          ? photos.map((p, idx) => `
+              <div style="margin-top:6px;">
+                <img src="${p.url}" style="max-width:100%;max-height:220px;border-radius:6px;border:1px solid #e2e8f0;" />
+                <div style="font-size:11px;color:#64748b;margin-top:2px;">صورة ${idx + 1}: ${p.source || ""}</div>
+              </div>
+            `).join("")
+          : `<div style="font-size:11px;color:#991b1b;">لم يتم إرفاق صورة</div>`;
+
         photosBlocks.push(`
           <div style="border:1px solid #cbd5e1;border-radius:8px;padding:10px;page-break-inside:avoid;">
-            <div style="font-weight:bold;color:#0f172a;margin-bottom:4px;">[${d.plate}] ${sec.icon} ${sec.label}</div>
+            <div style="font-weight:bold;color:#0f172a;margin-bottom:4px;">[${d.plate}] ${sec.icon} ${sec.label} ${photos.length ? `(${photos.length} صور)` : ""}</div>
             <div style="font-size:12px;color:#334155;margin-bottom:6px;"><b>الملاحظة:</b> ${entry.note || "لا توجد"}</div>
-            ${entry.photo && entry.photo.url ? `
-              <img src="${entry.photo.url}" style="max-width:100%;max-height:240px;border-radius:6px;border:1px solid #e2e8f0;" />
-              <div style="font-size:11px;color:#64748b;margin-top:4px;">${entry.photo.source || ""}</div>
-            ` : `<div style="font-size:11px;color:#991b1b;">لم يتم إرفاق صورة</div>`}
+            ${imgsHtml}
           </div>
         `);
       });
