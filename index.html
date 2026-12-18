@@ -325,7 +325,28 @@
     </div>
   </div>
 </div>
-
+<!-- نافذة إبلاغ عن عطل / ملاحظة بدون تبديل السائق -->
+<div id="issueReportModal" class="modal-bg hidden">
+  <div class="modal">
+    <h3 style="margin-top:0;color:var(--amber);">⚠️ إبلاغ عن عطل / ملاحظة ميدانية</h3>
+    <input type="hidden" id="irTripId" />
+    <input type="hidden" id="irDriverIndex" />
+    <label>نوع البلاغ:</label>
+    <select id="irType" style="margin-bottom:8px;">
+      <option value="عطل بسيط - السائق مكمل طريقه">عطل بسيط - السائق مكمل طريقه</option>
+      <option value="تأخير في الطريق">تأخير في الطريق</option>
+      <option value="ازدحام / تغيير مسار مؤقت">ازدحام / تغيير مسار مؤقت</option>
+      <option value="حادث بسيط / حالة طارئة">حادث بسيط / حالة طارئة</option>
+      <option value="ملاحظة أخرى">ملاحظة أخرى</option>
+    </select>
+    <label>التفاصيل والموقع الحالي:</label>
+    <textarea id="irNote" rows="3" placeholder="اكتب تفاصيل العطل أو الملاحظة والموقع..." style="margin-bottom:14px;"></textarea>
+    <div style="display:flex;gap:8px;justify-content:flex-end;">
+      <button class="btn btn-outline" onclick="closeIssueModal()">إلغاء</button>
+      <button class="btn btn-gold" onclick="confirmIssueReport()">📤 إرسال بلاغ للمراقب</button>
+    </div>
+  </div>
+</div>
 <script>
   // ====== الإعدادات الأساسية ======
   const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzgFDqBk4QzsoiKrSZvQ-6IfDg4TgR4AT-Rkuho43sasGs6FYatS3L6G4vSsv6LGL7hZA/exec";
@@ -688,7 +709,10 @@
           <div>
             <b>${d.name}</b> — لوحة: <b>${d.plate}</b> (${d.from} ← ${d.to})
           </div>
-          <button class="btn btn-outline btn-sm" onclick="openChangeModal('${myTrip.tripId}', ${i})">🔄 تبديل السائق</button>
+          <div class="btn-group">
+  <button class="btn btn-outline btn-sm" style="border-color:var(--amber);color:var(--amber);" onclick="openIssueModal('${myTrip.tripId}', ${i})">⚠️ إبلاغ عن عطل</button>
+  <button class="btn btn-outline btn-sm" onclick="openChangeModal('${myTrip.tripId}', ${i})">🔄 تبديل السائق</button>
+</div>
         </div>
       `).join("")}
       <div style="margin-top:12px;">${actionBtn}</div>
@@ -720,7 +744,45 @@
       isBusyAction = false;
     }
   }
+function openIssueModal(tripId, idx) {
+    document.getElementById("irTripId").value = tripId;
+    document.getElementById("irDriverIndex").value = idx;
+    document.getElementById("irNote").value = "";
+    document.getElementById("issueReportModal").classList.remove("hidden");
+  }
+  function closeIssueModal() {
+    document.getElementById("issueReportModal").classList.add("hidden");
+  }
+  async function confirmIssueReport() {
+    const noteText = document.getElementById("irNote").value.trim();
+    const issueType = document.getElementById("irType").value;
+    if (!noteText) return alert("اكتب تفاصيل العطل أو الملاحظة أولاً!");
 
+    isBusyAction = true;
+    try {
+      const res = await api({
+        action: "changeDriver",
+        tripId: document.getElementById("irTripId").value,
+        driverIndex: document.getElementById("irDriverIndex").value,
+        newName: "",
+        newPlate: "",
+        newPhone: "",
+        reason: "⚠️ بلاغ: " + issueType,
+        note: noteText
+      });
+      if (res.ok) {
+        closeIssueModal();
+        alert("✅ تم إرسال البلاغ لغرفة المراقبة بنجاح!");
+        await refreshData(true);
+      } else {
+        alert(res.message || "تعذر إرسال البلاغ");
+      }
+    } catch (err) {
+      alert("خطأ في الاتصال: " + err.message);
+    } finally {
+      isBusyAction = false;
+    }
+  }
   function openChangeModal(tripId, idx) {
     document.getElementById("cdTripId").value = tripId;
     document.getElementById("cdDriverIndex").value = idx;
