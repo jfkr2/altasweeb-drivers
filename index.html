@@ -5,7 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>شركة التصويب للحراسة والأمن | نظام إدارة الفرق والمركبات</title>
   <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
-  <!-- مكتبة Excel مع دعم الألوان والتنسيق الكامل -->
   <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
   <style>
     :root {
@@ -18,12 +17,9 @@
       --card: #ffffff;
       --border: #e2e8f0;
       --green: #16a34a;
-      --green-soft: #dcfce7;
       --red: #dc2626;
-      --red-soft: #fee2e2;
       --blue: #2563eb;
       --amber: #d97706;
-      --amber-soft: #fef3c7;
       --radius: 16px;
       --shadow: 0 6px 24px rgba(15, 23, 42, 0.06);
       --shadow-hover: 0 10px 30px rgba(15, 23, 42, 0.11);
@@ -36,7 +32,6 @@
       min-height: 100vh;
     }
 
-    /* الهيدر المتطور */
     header {
       background: linear-gradient(135deg, #0b1220 0%, #162440 55%, #1e2f52 100%);
       color: #fff; padding: 14px 24px;
@@ -45,7 +40,7 @@
       box-shadow: 0 6px 20px rgba(15, 23, 42, 0.25);
       position: sticky; top: 0; z-index: 100;
     }
-    header h1 { margin: 0; font-size: 19px; font-weight: 800; letter-spacing: .2px; display: flex; align-items: center; gap: 8px; }
+    header h1 { margin: 0; font-size: 19px; font-weight: 800; display: flex; align-items: center; gap: 8px; }
     header small { color: #cbd5e1; font-size: 12px; display: block; margin-top: 2px; }
 
     .container { max-width: 1240px; margin: 22px auto; padding: 0 16px 40px; }
@@ -53,7 +48,6 @@
       background: var(--card); border: 1px solid var(--border);
       border-radius: var(--radius); padding: 20px; margin-bottom: 18px;
       box-shadow: var(--shadow);
-      transition: box-shadow .25s ease, transform .25s ease;
       animation: fadeInUp .3s ease;
     }
     @keyframes fadeInUp {
@@ -61,23 +55,15 @@
       to { opacity: 1; transform: translateY(0); }
     }
 
-    /* لوحة الإحصائيات (Dashboard Counters) */
     .stats-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-      gap: 14px;
-      margin-bottom: 18px;
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px; margin-bottom: 18px;
     }
     .stat-card {
-      background: #fff;
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 16px 18px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      box-shadow: var(--shadow);
-      border-right: 5px solid var(--navy);
+      background: #fff; border: 1px solid var(--border);
+      border-radius: 16px; padding: 16px 18px;
+      display: flex; align-items: center; justify-content: space-between;
+      box-shadow: var(--shadow); border-right: 5px solid var(--navy);
       transition: transform .2s ease, box-shadow .2s ease;
     }
     .stat-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-hover); }
@@ -87,20 +73,14 @@
     .stat-card.s-red { border-right-color: var(--red); }
     .stat-num { font-size: 28px; font-weight: 800; color: var(--navy); line-height: 1.1; }
     .stat-label { font-size: 13px; color: #64748b; font-weight: 600; margin-top: 2px; }
-    .stat-icon {
-      width: 48px; height: 48px; border-radius: 12px;
-      display: flex; align-items: center; justify-content: center; font-size: 23px;
-      background: #f1f5f9;
-    }
+    .stat-icon { width: 48px; height: 48px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 23px; background: #f1f5f9; }
 
-    /* الأزرار */
     .btn {
-      border: none; border-radius: 10px; padding: 10px 16px;
+      border: none; border-radius: 10px; padding: 9px 15px;
       font-weight: 700; cursor: pointer; font-size: 13.5px; transition: all .2s ease;
       display: inline-flex; align-items: center; justify-content: center; gap: 6px;
     }
     .btn:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.04); }
-    .btn:active:not(:disabled) { transform: translateY(0); }
     .btn:disabled { opacity: 0.65; cursor: not-allowed; }
     .btn-gold { background: linear-gradient(135deg, var(--gold) 0%, var(--gold-dark) 100%); color: #fff; box-shadow: 0 4px 12px rgba(201,162,39,.28); }
     .btn-navy { background: linear-gradient(135deg, var(--navy) 0%, #1e2f52 100%); color: #fff; }
@@ -108,28 +88,25 @@
     .btn-red { background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%); color: #fff; }
     .btn-outline { background: #fff; border: 1.5px solid var(--gold); color: var(--gold-dark); }
     .btn-outline:hover:not(:disabled) { background: var(--gold-soft); }
-    .btn-sm { padding: 7px 12px; font-size: 12.5px; border-radius: 8px; }
+    .btn-sm { padding: 6px 11px; font-size: 12.5px; border-radius: 8px; }
 
-    /* دوران أيقونة التحديث */
     .spin { display: inline-block; animation: spinAnim .8s linear infinite; }
     @keyframes spinAnim { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
 
     input, select, textarea {
-      width: 100%; padding: 10px 12px; border: 1.5px solid #cbd5e1;
-      border-radius: 10px; font-size: 14px; background: #fff; transition: border-color .2s, box-shadow .2s;
+      width: 100%; padding: 9px 12px; border: 1.5px solid #cbd5e1;
+      border-radius: 10px; font-size: 13.5px; background: #fff; transition: border-color .2s, box-shadow .2s;
     }
     input:focus, select:focus, textarea:focus {
-      outline: none; border-color: var(--gold);
-      box-shadow: 0 0 0 3px rgba(201,162,39,.15);
+      outline: none; border-color: var(--gold); box-shadow: 0 0 0 3px rgba(201,162,39,.15);
     }
 
-    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
     .hidden { display: none !important; }
 
-    /* الشارات والنقطة الحية */
     .badge {
       display: inline-flex; align-items: center; gap: 5px;
-      padding: 4px 12px; border-radius: 999px;
+      padding: 4px 11px; border-radius: 999px;
       font-size: 12px; font-weight: 700; white-space: nowrap;
     }
     .b-pending { background: #fef3c7; color: #92400e; border: 1px solid #fde68a; }
@@ -149,16 +126,54 @@
       100% { box-shadow: 0 0 0 0 rgba(22,163,74,0); }
     }
 
-    /* بطاقة السائق / المركبة */
     .driver-box {
       background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
       border: 1px solid var(--border);
       border-radius: 14px; padding: 16px; margin-bottom: 14px;
       border-right: 5px solid var(--navy);
       box-shadow: 0 2px 10px rgba(15,23,42,.04);
-      transition: border-color .2s, box-shadow .2s;
     }
-    .driver-box:hover { border-right-color: var(--gold); box-shadow: 0 4px 16px rgba(15,23,42,.07); }
+    .sub-driver-row {
+      display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px;
+      align-items: center; margin-top: 8px; padding: 8px; background: #fff;
+      border: 1px solid var(--border); border-radius: 10px;
+    }
+    @media (max-width: 600px) {
+      .sub-driver-row { grid-template-columns: 1fr; }
+    }
+
+    /* الأقسام الأربعة للسيارة (السنويات، السلاح، الصيانة، الموجز) */
+    .docs-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 10px; margin-top: 12px;
+    }
+    .doc-card {
+      background: #fff; border: 1.5px solid var(--border);
+      border-radius: 12px; padding: 12px;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .doc-header {
+      display: flex; justify-content: space-between; align-items: center; gap: 6px;
+      font-weight: 800; color: var(--navy); font-size: 13px;
+    }
+    .doc-header label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; margin: 0; }
+    .doc-header input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--green); }
+    .photo-btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      background: #f1f5f9; border: 1.5px dashed #94a3b8; color: var(--navy);
+      border-radius: 9px; padding: 8px 10px; font-size: 12.5px; font-weight: 700;
+      cursor: pointer; transition: .2s;
+    }
+    .photo-btn:hover { background: var(--gold-soft); border-color: var(--gold); }
+    .photo-preview-wrap {
+      display: flex; align-items: center; gap: 8px; background: #f8fafc;
+      padding: 6px; border-radius: 8px; border: 1px solid var(--border);
+    }
+    .photo-thumb {
+      width: 56px; height: 56px; object-fit: cover; border-radius: 7px;
+      cursor: pointer; border: 1px solid #cbd5e1; flex-shrink: 0;
+    }
+    .photo-meta { font-size: 11px; line-height: 1.4; flex: 1; }
 
     /* قائمة معدات السلامة المنسدلة لكل سيارة */
     .v-safety-wrap { margin-top: 12px; }
@@ -168,42 +183,17 @@
       border: 1.5px dashed var(--gold); color: var(--navy);
       padding: 11px 14px; border-radius: 11px; font-weight: 800; font-size: 13.5px;
       cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 8px;
-      transition: all .2s ease;
     }
-    .safety-toggle:hover { background: #fef3c7; border-style: solid; }
     .safety-toggle .arrow { transition: transform .25s ease; display: inline-block; }
     .safety-toggle.open .arrow { transform: rotate(180deg); }
-
-    .safety-panel-inner {
-      margin-top: 8px;
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      background: #fff;
-      overflow: hidden;
-      animation: fadeInUp .2s ease;
-    }
-    .safety-actions-bar {
-      display: flex; justify-content: space-between; align-items: center;
-      padding: 8px 12px; background: #f8fafc; border-bottom: 1px solid var(--border);
-      gap: 8px; flex-wrap: wrap;
-    }
-    .safety-list {
-      max-height: 360px; overflow-y: auto;
-    }
-    .safety-item {
-      display: flex; align-items: center; gap: 10px;
-      padding: 9px 12px; border-bottom: 1px solid #f1f5f9; background: #fff;
-      cursor: pointer; transition: background .15s;
-    }
-    .safety-item:hover { background: #fefce8; }
+    .safety-panel-inner { margin-top: 8px; border: 1px solid var(--border); border-radius: 12px; background: #fff; overflow: hidden; }
+    .safety-actions-bar { display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; background: #f8fafc; border-bottom: 1px solid var(--border); gap: 8px; flex-wrap: wrap; }
+    .safety-list { max-height: 360px; overflow-y: auto; }
+    .safety-item { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-bottom: 1px solid #f1f5f9; cursor: pointer; }
     .safety-item:nth-child(even) { background: #f8fafc; }
-    .safety-item input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--green); cursor: pointer; flex-shrink: 0; }
-    .safety-icon {
-      width: 36px; height: 36px; border-radius: 9px; background: #fef3c7;
-      display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0;
-    }
+    .safety-item input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--green); flex-shrink: 0; }
+    .safety-icon { width: 34px; height: 34px; border-radius: 8px; background: #fef3c7; display: flex; align-items: center; justify-content: center; font-size: 17px; flex-shrink: 0; }
 
-    /* التبويبات */
     .tabs {
       display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px;
       align-items: center; background: #fff; padding: 10px; border-radius: 14px;
@@ -212,51 +202,42 @@
     .tab-btn {
       padding: 10px 15px; border-radius: 10px; border: 1px solid transparent;
       background: #f8fafc; color: var(--navy-2); cursor: pointer; font-weight: 700;
-      display: inline-flex; align-items: center; gap: 6px; transition: .2s;
+      display: inline-flex; align-items: center; gap: 6px;
     }
-    .tab-btn:hover { background: #e2e8f0; }
-    .tab-btn.active {
-      background: linear-gradient(135deg, var(--navy) 0%, #1e2f52 100%);
-      color: #fff; box-shadow: 0 4px 12px rgba(15,23,42,.22);
-    }
+    .tab-btn.active { background: linear-gradient(135deg, var(--navy) 0%, #1e2f52 100%); color: #fff; }
 
-    /* الجداول */
     table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13px; border-radius: 12px; overflow: hidden; border: 1px solid var(--border); }
     th, td { border-bottom: 1px solid var(--border); border-left: 1px solid var(--border); padding: 10px; text-align: right; vertical-align: middle; }
     th { background: var(--navy); color: #fff; font-weight: 700; white-space: nowrap; }
-    tr:last-child td { border-bottom: none; }
     tbody tr:nth-child(even) { background: #f8fafc; }
-    tbody tr:hover { background: #eff6ff; }
     .row-check, #selectAllHistory { width: 18px; height: 18px; accent-color: var(--gold-dark); cursor: pointer; }
 
-    /* النوافذ المنبثقة */
     .modal-bg {
-      position: fixed; inset: 0; background: rgba(15,23,42,.62); backdrop-filter: blur(4px);
+      position: fixed; inset: 0; background: rgba(15,23,42,.65); backdrop-filter: blur(4px);
       display: flex; align-items: center; justify-content: center; z-index: 999; padding: 14px;
+      overflow-y: auto;
     }
     .modal {
-      background: #fff; width: 100%; max-width: 470px; border-radius: 18px;
-      padding: 22px; box-shadow: 0 24px 48px rgba(0,0,0,.32); border-top: 6px solid var(--gold);
-      animation: fadeInUp .2s ease;
+      background: #fff; width: 100%; max-width: 520px; border-radius: 18px;
+      padding: 20px; box-shadow: 0 24px 48px rgba(0,0,0,.32); border-top: 6px solid var(--gold);
+      max-height: 92vh; overflow-y: auto;
     }
-    .notif-item {
-      padding: 12px 14px; border-right: 4px solid var(--gold);
-      background: #f8fafc; border-radius: 10px; margin-bottom: 10px; font-size: 13.5px;
-      border: 1px solid var(--border); border-right-width: 4px;
-    }
-    .toolbar {
-      display: flex; justify-content: space-between; align-items: center;
-      flex-wrap: wrap; gap: 10px; margin-bottom: 14px;
-    }
+    .notif-item { padding: 12px 14px; border-right: 4px solid var(--gold); background: #f8fafc; border-radius: 10px; margin-bottom: 10px; font-size: 13.5px; border: 1px solid var(--border); border-right-width: 4px; }
+    .toolbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
     .btn-group { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
     .en-date { direction: ltr; unicode-bidi: embed; font-variant-numeric: tabular-nums; font-weight: 600; color: #334155; }
     .toast {
       position: fixed; bottom: 20px; left: 20px; z-index: 1200;
       background: var(--navy); color: #fff; padding: 11px 18px; border-radius: 12px;
       border-right: 4px solid var(--gold); box-shadow: 0 10px 25px rgba(0,0,0,.25);
-      font-size: 13.5px; font-weight: 700; display: flex; align-items: center; gap: 8px;
-      animation: fadeInUp .25s ease;
+      font-size: 13.5px; font-weight: 700;
     }
+    .admin-photos-strip { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+    .admin-photo-chip {
+      display: flex; align-items: center; gap: 6px; background: #fff;
+      border: 1px solid var(--border); border-radius: 9px; padding: 5px 8px; font-size: 11.5px;
+    }
+    .admin-photo-chip img { width: 42px; height: 42px; object-fit: cover; border-radius: 6px; cursor: pointer; }
   </style>
 </head>
 <body>
@@ -286,11 +267,11 @@
     <div class="card" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;border-right:5px solid var(--gold);">
       <div>
         <strong id="leaderNameDisplay" style="font-size:18px;color:var(--navy);"></strong>
-        <div style="font-size:12.5px;color:#64748b;">بوابة القائد الميداني — فحص المركبات ومعدات السلامة</div>
+        <div style="font-size:12.5px;color:#64748b;">بوابة القائد الميداني — تصوير مباشر + فحص شامل لكل مركبة</div>
       </div>
       <div class="btn-group">
         <span id="leaderSyncStatus" class="badge b-active"><span class="live-dot"></span> متصل لحظياً</span>
-        <button id="leaderRefreshBtn" type="button" class="btn btn-outline btn-sm" onclick="manualRefresh(this)">🔄 تحديث</button>
+        <button type="button" class="btn btn-outline btn-sm" onclick="manualRefresh(this)">🔄 تحديث</button>
       </div>
     </div>
 
@@ -299,11 +280,11 @@
     <div id="leaderNewTripCard" class="card">
       <div class="toolbar">
         <h3 style="margin:0;color:var(--navy);">🚚 تجهيز قافلة وطلب موافقة انطلاق</h3>
-        <span class="badge b-done">كل سيارة لها قائمة سلامة خاصة (34 بنداً)</span>
+        <span class="badge b-done">التقاط مباشر + ملاحظات لكل قسم</span>
       </div>
       <div id="driversContainer"></div>
       <div style="margin:12px 0 20px;">
-        <button type="button" class="btn btn-outline btn-sm" onclick="addDriverRow()">➕ إضافة سائق / مركبة أخرى</button>
+        <button type="button" class="btn btn-outline btn-sm" onclick="addVehicleRow()">➕ إضافة مركبة أخرى</button>
       </div>
       <button id="submitApprovalBtn" class="btn btn-gold" style="width:100%;font-size:16px;padding:13px;" onclick="submitForApproval()">
         📤 إرسال طلب تحقق وموافقة إلى غرفة المراقبة
@@ -313,34 +294,21 @@
 
   <!-- 3. واجهة المراقب (Watchkeeper) -->
   <div id="adminView" class="hidden">
-    <!-- لوحة الإحصائيات السريعة -->
     <div class="stats-grid">
       <div class="stat-card s-amber">
-        <div>
-          <div id="statPending" class="stat-num">0</div>
-          <div class="stat-label">بانتظار الموافقة</div>
-        </div>
+        <div><div id="statPending" class="stat-num">0</div><div class="stat-label">بانتظار الموافقة</div></div>
         <div class="stat-icon" style="background:#fef3c7;">⏳</div>
       </div>
       <div class="stat-card s-green">
-        <div>
-          <div id="statActive" class="stat-num">0</div>
-          <div class="stat-label">قوافل نشطة الآن</div>
-        </div>
+        <div><div id="statActive" class="stat-num">0</div><div class="stat-label">قوافل نشطة الآن</div></div>
         <div class="stat-icon" style="background:#dcfce7;">🟢</div>
       </div>
       <div class="stat-card s-gold">
-        <div>
-          <div id="statVehicles" class="stat-num">0</div>
-          <div class="stat-label">مركبات بالواجب</div>
-        </div>
+        <div><div id="statVehicles" class="stat-num">0</div><div class="stat-label">مركبات بالواجب</div></div>
         <div class="stat-icon" style="background:#fdf8e6;">🚙</div>
       </div>
       <div class="stat-card s-red">
-        <div>
-          <div id="statNotifs" class="stat-num">0</div>
-          <div class="stat-label">الإشعارات والبلاغات</div>
-        </div>
+        <div><div id="statNotifs" class="stat-num">0</div><div class="stat-label">الإشعارات والبلاغات</div></div>
         <div class="stat-icon" style="background:#fee2e2;">🔔</div>
       </div>
     </div>
@@ -349,7 +317,7 @@
       <button class="tab-btn active" onclick="switchTab('live', this)">⚡ العمليات والطلبات الحية</button>
       <button class="tab-btn" onclick="switchTab('notifs', this)">🔔 الإشعارات المباشرة <span id="notifBadge" class="badge b-rejected">0</span></button>
       <button class="tab-btn" onclick="switchTab('leaders', this)">👥 إدارة التيم ليدر</button>
-      <button class="tab-btn" onclick="switchTab('history', this)">📊 سجل الرحلات وتصدير Excel</button>
+      <button class="tab-btn" onclick="switchTab('history', this)">📊 سجل الرحلات والتقارير</button>
       <button id="adminRefreshBtn" class="btn btn-outline btn-sm" style="margin-right:auto;" onclick="manualRefresh(this)">🔄 تحديث الآن</button>
     </div>
 
@@ -404,15 +372,16 @@
         <table id="historyTable">
           <thead>
             <tr>
-              <th style="width:42px;text-align:center;">
-                <input type="checkbox" id="selectAllHistory" title="تحديد الكل" onchange="toggleSelectAllHistory(this)" />
+              <th style="width:40px;text-align:center;">
+                <input type="checkbox" id="selectAllHistory" onchange="toggleSelectAllHistory(this)" />
               </th>
               <th>رقم الرحلة</th>
               <th>التيم ليدر</th>
               <th>المركبات والمسار</th>
-              <th>حالة معدات السلامة</th>
+              <th>معدات السلامة</th>
               <th>الحالة</th>
               <th>الوقت (EN)</th>
+              <th>تقرير / PDF</th>
             </tr>
           </thead>
           <tbody></tbody>
@@ -449,7 +418,7 @@
   </div>
 </div>
 
-<!-- نافذة إبلاغ عن عطل / ملاحظة بدون تبديل السائق -->
+<!-- نافذة إبلاغ عن عطل / ملاحظة -->
 <div id="issueReportModal" class="modal-bg hidden">
   <div class="modal">
     <h3 style="margin-top:0;color:var(--amber);">⚠️ إبلاغ عن عطل / ملاحظة ميدانية</h3>
@@ -472,50 +441,82 @@
   </div>
 </div>
 
+<!-- نافذة استمارة العودة وإنهاء الرحلة -->
+<div id="endTripModal" class="modal-bg hidden">
+  <div class="modal" style="max-width:600px;">
+    <h3 style="margin-top:0;color:var(--red);">🏁 استمارة العودة وتأكيد إنهاء الرحلة</h3>
+    <p style="font-size:12.5px;color:#64748b;margin-top:-6px;">يرجى تأكيد عودة السواق وإرفاق صور إرجاع التصاريح والسلاح وفحص الصيانة (أو كتابة ملاحظة توضيحية).</p>
+    <input type="hidden" id="etTripId" />
+    <label style="display:flex;align-items:center;gap:8px;background:#dcfce7;padding:10px;border-radius:10px;font-weight:800;color:#166534;margin-bottom:10px;cursor:pointer;">
+      <input type="checkbox" id="etDriversConfirm" style="width:20px;height:20px;accent-color:var(--green);" />
+      ✅ أؤكد أن جميع السواق المرافقين عادوا سالمين
+    </label>
+    <div id="endTripDocsContainer" class="docs-grid" style="margin-bottom:12px;"></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;">
+      <button class="btn btn-outline" onclick="closeEndTripModal()">إلغاء</button>
+      <button id="confirmEndTripBtn" class="btn btn-red" onclick="submitEndTripWithDocs()">🏁 تأكيد الإنهاء وإرسال التقرير</button>
+    </div>
+  </div>
+</div>
+
+<!-- نافذة تكبير الصورة -->
+<div id="photoLightbox" class="modal-bg hidden" onclick="this.classList.add('hidden')">
+  <div style="max-width:92vw;max-height:92vh;text-align:center;" onclick="event.stopPropagation()">
+    <img id="lightboxImg" src="" style="max-width:90vw;max-height:80vh;border-radius:12px;border:3px solid #fff;" />
+    <div id="lightboxCaption" style="color:#fff;margin-top:8px;font-weight:700;font-size:13px;"></div>
+    <button class="btn btn-red btn-sm" style="margin-top:8px;" onclick="document.getElementById('photoLightbox').classList.add('hidden')">إغلاق ✖</button>
+  </div>
+</div>
+
 <div id="toast" class="toast hidden"></div>
 
 <script>
-  // ====== الإعدادات الأساسية ======
   const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzgFDqBk4QzsoiKrSZvQ-6IfDg4TgR4AT-Rkuho43sasGs6FYatS3L6G4vSsv6LGL7hZA/exec";
-  const ADMIN_PASS = "9090"; // ← رمز الواتش كيبر
-  const DRAFT_KEY = "altasweeb_leader_draft_v2";
+  const ADMIN_PASS = "9090";
+  const DRAFT_KEY = "altasweeb_leader_draft_v3";
 
-  // البنود الـ 34 الكاملة من استمارة شركة التصويب
+  const DOC_SECTIONS = [
+    { key: "regPermit", label: "السنويات والتصاريح الأمنية", icon: "🪪", placeholder: "ملاحظة (مثلاً: التصريح قيد التجديد / منتهي)..." },
+    { key: "weapon", label: "السلاح والتاريخ", icon: "🔫", placeholder: "ملاحظة (مثلاً: ما عندي سلاح / بدون سلاح)..." },
+    { key: "maintenance", label: "فحص الصيانة", icon: "🔧", placeholder: "اكتب حالة السيارة أو أي عطل (ديسك، تاير، كهرباء)..." },
+    { key: "briefing", label: "الموجز اليومي وفورمة التأكيد", icon: "📋", placeholder: "ملاحظة حول الحضور أو الفورمة..." }
+  ];
+
   const SAFETY_ITEMS = [
-    { id: 1, icon: "🧰", en: "SUPER BOX", ar: "صندوق المعدات", check: "افحص الصندوق والأقفال والمفصلات وتأكد من إحكام الإغلاق", qty: "01" },
-    { id: 2, icon: "🩹", en: "FIRST AID KIT", ar: "حقيبة الإسعافات الأولية", check: "تأكد من وجود الحقيبة واكتمال محتوياتها وصلاحية المواد", qty: "01" },
-    { id: 3, icon: "🧯", en: "FIRE EXTINGUISHER", ar: "طفاية حريق", check: "افحص النوع ومؤشر الضغط ومسمار الأمان وتاريخ الصيانة", qty: "02" },
-    { id: 4, icon: "⚠️", en: "TRIANGULAR HAZARD SIGNAGE", ar: "مثلث التحذير", check: "تحقق من العدد ووضوح العواكس والثبات وحالة الحافظة", qty: "02" },
-    { id: 5, icon: "🔥", en: "FIRE BLANKET", ar: "بطانية الحريق", check: "تحقق ميدانياً من وجودها وعدم تلفها وسهولة الوصول", qty: "02" },
-    { id: 6, icon: "🔪", en: "SEAT BELT CUTTER", ar: "قاطع حزام الأمان", check: "تأكد من وجود القاطع وسهولة الوصول إليه وصلاحيته للطوارئ", qty: "10-BUS / 4-7TL" },
-    { id: 7, icon: "🦺", en: "LUMINOUS VEST", ar: "سترة عاكسة", check: "افحص وضوح السترة والشرائط العاكسة والنظافة وأي تلف", qty: "02" },
-    { id: 8, icon: "🛏️", en: "FOLDABLE STRETCHER", ar: "نقالة قابلة للطي", check: "افحص الهيكل ونقاط القفل والقماش والأحزمة وآلية الطي", qty: "01" },
-    { id: 9, icon: "🕸️", en: "CARGO NET", ar: "شبكة تثبيت الحمولة", check: "تأكد من وجود الشبكة والخطافات والأحزمة وعدم تلفها", qty: "01" },
-    { id: 10, icon: "⛑️", en: "HARD HAT (WHITE)", ar: "خوذة سلامة بيضاء", check: "افحص جسم الخوذة والبطانة الداخلية وحزام الذقن والصلاحية", qty: "02" },
-    { id: 11, icon: "🧤", en: "GLOVES", ar: "قفازات", check: "تحقق من النوع والعدد والمقاس وعدم وجود تلف", qty: "02-7 SIT" },
-    { id: 12, icon: "🔧", en: "3.5 TON JACK", ar: "رافعة 3.5 طن", check: "افحص علامة الحمولة والتسرب والعجلات والمقبض وعملية الرفع", qty: "01" },
-    { id: 13, icon: "✚", en: "CROSS WHEEL SPANNER", ar: "مفتاح صواميل العجلات المتقاطع", check: "افحص ملاءمة المفتاح للصواميل وعدم وجود تشققات أو صدأ", qty: "01" },
-    { id: 14, icon: "🪝", en: "J CROWBAR", ar: "عتلة على شكل J", check: "افحص جسم العتلة وأطرافها لعدم وجود تشققات أو انحناء", qty: "01" },
-    { id: 15, icon: "🪢", en: "3.5 TON TOW ROPE COMPLETE", ar: "حبل سحب 3.5 طن مع الملحقات", check: "افحص الحمولة المعتمدة والخطافات والخياطة وأي تلف", qty: "01" },
-    { id: 16, icon: "🔨", en: "1.8 KG SLEDGEHAMMER", ar: "مطرقة ثقيلة 1.8 كغ", check: "افحص تثبيت الرأس والمقبض وسطح الطرق", qty: "01" },
-    { id: 17, icon: "🪓", en: "1.8 KG AXE", ar: "فأس 1.8 كغ", check: "افحص تثبيت الرأس وواقي النصل وحالة المقبض", qty: "01" },
-    { id: 18, icon: "🔌", en: "HEAVY-DUTY JUMPER CABLES", ar: "كابلات اشتراك البطارية الثقيلة", check: "افحص العزل والمشابك وحالة الكابلات وعلامات القطبية", qty: "01" },
-    { id: 19, icon: "💨", en: "PORTABLE AIR COMPRESSOR", ar: "ضاغط هواء محمول", check: "افحص سلك الكهرباء والقابس والخرطوم ومقياس الضغط", qty: "01" },
-    { id: 20, icon: "⏲️", en: "TIRE PRESSURE GAUGE", ar: "مقياس ضغط الإطارات", check: "افحص وضوح قراءة المقياس والخرطوم/الوصلة وحالة المعايرة", qty: "01" },
-    { id: 21, icon: "🔗", en: "FRONT & REAR TOWING POINT", ar: "نقاط السحب الأمامية والخلفية", check: "افحص نقاط السحب المعتمدة وحالتها وسهولة الوصول إليها", qty: "01" },
-    { id: 22, icon: "⛏️", en: "FOLDABLE SHOVEL / SPADE", ar: "مجرفة قابلة للطي", check: "افحص نصل المجرفة والمقبض وآلية القفل والتخزين الآمن", qty: "01" },
-    { id: 23, icon: "🛞", en: "SPARE TIRE", ar: "إطار احتياطي", check: "تأكد من وجود الإطار الاحتياطي ومقاسه وضغطه وصلاحيته", qty: "01" },
-    { id: 24, icon: "🪖", en: "2 BALLISTIC HELMETS", ar: "خوذتان واقيتان بالستيتان", check: "تحقق من وجود خوذتين وافحص الجسم ونظام التثبيت والاعتماد", qty: "02" },
-    { id: 25, icon: "🛡️", en: "BALLISTIC ARMOURED VEST", ar: "سترة واقية من الرصاص", check: "تأكد من وجود السترة وافحص الألواح والحامل والعمر التشغيلي", qty: "10-BUS / 4-TL" },
-    { id: 26, icon: "🚨", en: "EMERGENCY GLASS-BREAKING TOOL", ar: "أداة كسر الزجاج للطوارئ", check: "تأكد من وجود الأداة وسهولة الوصول إليها وسلامتها", qty: "01" },
-    { id: 27, icon: "🔧", en: "PLIERS", ar: "كماشة", check: "افحص الفكين والمفصل والمقابض وأي صدأ", qty: "01" },
-    { id: 28, icon: "🪛", en: "SCREWDRIVERS", ar: "مفكات", check: "افحص المقابض والرؤوس والعزل الكهربائي عند الحاجة", qty: "01 SET" },
-    { id: 29, icon: "🛠️", en: "PROFESSIONAL TOOL", ar: "أداة احترافية (طقم عدة)", check: "طابق نوع الأداة مع سجل الشركة أولاً ثم افحص حالتها", qty: "01 SET" },
-    { id: 30, icon: "🔩", en: "WRENCH", ar: "مفتاح ربط", check: "افحص الفك وآلية الضبط والمقبض والتآكل", qty: "01 SET" },
-    { id: 31, icon: "🔧", en: "RING SPANNER SET", ar: "طقم مفاتيح حلقية", check: "افحص اكتمال الطقم والمقاسات والعلامات والحالة", qty: "01 SET" },
-    { id: 32, icon: "🔨", en: "SMALL HAMMER", ar: "مطرقة صغيرة", check: "افحص تثبيت الرأس والمقبض وسطح الطرق", qty: "01" },
-    { id: 33, icon: "⛓️", en: "D SHACKLE", ar: "وصلة ربط على شكل D", check: "افحص المسمار والقلاوظ وجسم الوصلة والحمولة المعتمدة", qty: "02" },
-    { id: 34, icon: "❤️‍🩹", en: "AED DEVICE", ar: "جهاز الإنعاش القلبي الخارجي", check: "جهاز مزيل الرجفان الخارجي الآلي — تحقق من الجاهزية", qty: "01-PER TEAM" }
+    { id: 1, icon: "🧰", en: "SUPER BOX", ar: "صندوق المعدات", check: "افحص الصندوق والأقفال والمفصلات", qty: "01" },
+    { id: 2, icon: "🩹", en: "FIRST AID KIT", ar: "حقيبة الإسعافات الأولية", check: "اكتمال محتوياتها وصلاحية المواد", qty: "01" },
+    { id: 3, icon: "🧯", en: "FIRE EXTINGUISHER", ar: "طفاية حريق", check: "مؤشر الضغط ومسمار الأمان", qty: "02" },
+    { id: 4, icon: "⚠️", en: "TRIANGULAR HAZARD SIGNAGE", ar: "مثلث التحذير", check: "العدد ووضوح العواكس", qty: "02" },
+    { id: 5, icon: "🔥", en: "FIRE BLANKET", ar: "بطانية الحريق", check: "وجودها وعدم تلفها", qty: "02" },
+    { id: 6, icon: "🔪", en: "SEAT BELT CUTTER", ar: "قاطع حزام الأمان", check: "سهولة الوصول إليه وصلاحيته", qty: "10-BUS / 4-7TL" },
+    { id: 7, icon: "🦺", en: "LUMINOUS VEST", ar: "سترة عاكسة", check: "وضوح السترة والشرائط العاكسة", qty: "02" },
+    { id: 8, icon: "🛏️", en: "FOLDABLE STRETCHER", ar: "نقالة قابلة للطي", check: "الهيكل ونقاط القفل والأحزمة", qty: "01" },
+    { id: 9, icon: "🕸️", en: "CARGO NET", ar: "شبكة تثبيت الحمولة", check: "الخطافات والأحزمة وعدم تلفها", qty: "01" },
+    { id: 10, icon: "⛑️", en: "HARD HAT (WHITE)", ar: "خوذة سلامة بيضاء", check: "الجسم والبطانة وحزام الذقن", qty: "02" },
+    { id: 11, icon: "🧤", en: "GLOVES", ar: "قفازات", check: "النوع والعدد وعدم التلف", qty: "02-7 SIT" },
+    { id: 12, icon: "🔧", en: "3.5 TON JACK", ar: "رافعة 3.5 طن", check: "التسرب والعجلات وعملية الرفع", qty: "01" },
+    { id: 13, icon: "✚", en: "CROSS WHEEL SPANNER", ar: "مفتاح صواميل العجلات المتقاطع", check: "عدم وجود تشققات أو صدأ", qty: "01" },
+    { id: 14, icon: "🪝", en: "J CROWBAR", ar: "عتلة على شكل J", check: "عدم وجود تشققات أو انحناء", qty: "01" },
+    { id: 15, icon: "🪢", en: "3.5 TON TOW ROPE COMPLETE", ar: "حبل سحب 3.5 طن", check: "الحمولة المعتمدة والخطافات", qty: "01" },
+    { id: 16, icon: "🔨", en: "1.8 KG SLEDGEHAMMER", ar: "مطرقة ثقيلة 1.8 كغ", check: "تثبيت الرأس والمقبض", qty: "01" },
+    { id: 17, icon: "🪓", en: "1.8 KG AXE", ar: "فأس 1.8 كغ", check: "تثبيت الرأس وواقي النصل", qty: "01" },
+    { id: 18, icon: "🔌", en: "HEAVY-DUTY JUMPER CABLES", ar: "كابلات اشتراك البطارية", check: "العزل والمشابك والقطبية", qty: "01" },
+    { id: 19, icon: "💨", en: "PORTABLE AIR COMPRESSOR", ar: "ضاغط هواء محمول", check: "السلك والخرطوم ومقياس الضغط", qty: "01" },
+    { id: 20, icon: "⏲️", en: "TIRE PRESSURE GAUGE", ar: "مقياس ضغط الإطارات", check: "وضوح القراءة والمعايرة", qty: "01" },
+    { id: 21, icon: "🔗", en: "FRONT & REAR TOWING POINT", ar: "نقاط السحب الأمامية والخلفية", check: "حالتها وسهولة الوصول إليها", qty: "01" },
+    { id: 22, icon: "⛏️", en: "FOLDABLE SHOVEL / SPADE", ar: "مجرفة قابلة للطي", check: "النصل والمقبض وآلية القفل", qty: "01" },
+    { id: 23, icon: "🛞", en: "SPARE TIRE", ar: "إطار احتياطي", check: "ضغطه وصلاحيته", qty: "01" },
+    { id: 24, icon: "🪖", en: "2 BALLISTIC HELMETS", ar: "خوذتان واقيتان بالستيتان", check: "الجسم ونظام التثبيت", qty: "02" },
+    { id: 25, icon: "🛡️", en: "BALLISTIC ARMOURED VEST", ar: "سترة واقية من الرصاص", check: "الألواح والحامل والعمر التشغيلي", qty: "10-BUS / 4-TL" },
+    { id: 26, icon: "🚨", en: "EMERGENCY GLASS-BREAKING TOOL", ar: "أداة كسر الزجاج للطوارئ", check: "سهولة الوصول وسلامتها", qty: "01" },
+    { id: 27, icon: "🔧", en: "PLIERS", ar: "كماشة", check: "الفكين والمفصل والمقابض", qty: "01" },
+    { id: 28, icon: "🪛", en: "SCREWDRIVERS", ar: "مفكات", check: "المقابض والرؤوس والعزل", qty: "01 SET" },
+    { id: 29, icon: "🛠️", en: "PROFESSIONAL TOOL", ar: "أداة احترافية (طقم عدة)", check: "مطابقة السجل وحالتها", qty: "01 SET" },
+    { id: 30, icon: "🔩", en: "WRENCH", ar: "مفتاح ربط", check: "الفك وآلية الضبط", qty: "01 SET" },
+    { id: 31, icon: "🔧", en: "RING SPANNER SET", ar: "طقم مفاتيح حلقية", check: "اكتمال الطقم والمقاسات", qty: "01 SET" },
+    { id: 32, icon: "🔨", en: "SMALL HAMMER", ar: "مطرقة صغيرة", check: "تثبيت الرأس والمقبض", qty: "01" },
+    { id: 33, icon: "⛓️", en: "D SHACKLE", ar: "وصلة ربط على شكل D", check: "المسمار والقلاوظ والحمولة", qty: "02" },
+    { id: 34, icon: "❤️‍🩹", en: "AED DEVICE", ar: "جهاز الإنعاش القلبي الخارجي", check: "تحقق من الجاهزية", qty: "01-PER TEAM" }
   ];
 
   let currentUser = null;
@@ -526,8 +527,11 @@
   let isBusyAction = false;
   let selectedTripIds = new Set();
   let toastTimer = null;
+  // تخزين الصور الملتقطة مؤقتاً قبل الإرسال
+  let vehicleDocsPhotos = {}; // key: `${vId}_${docKey}` -> { url, base64, source, takenAt }
+  let endTripDocsPhotos = {}; // key: docKey -> { url, base64, source, takenAt }
+  let vehicleCounter = 0;
 
-  // تنسيق التاريخ والوقت بالأرقام الإنكليزية فقط (YYYY-MM-DD HH:MM)
   function formatEnDate(val) {
     if (!val) return "";
     const d = new Date(val);
@@ -541,38 +545,128 @@
     el.textContent = msg;
     el.classList.remove("hidden");
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.classList.add("hidden"), 2400);
+    toastTimer = setTimeout(() => el.classList.add("hidden"), 2500);
+  }
+
+  function openLightbox(src, caption) {
+    document.getElementById("lightboxImg").src = src;
+    document.getElementById("lightboxCaption").textContent = caption || "";
+    document.getElementById("photoLightbox").classList.remove("hidden");
   }
 
   function playAlertSound() {
     try {
       const ctx = new (window.AudioContext || window.webkitAudioContext)();
       const now = ctx.currentTime;
-      const pattern = [
-        { freq: 880, start: 0, dur: 0.45 },
-        { freq: 1174, start: 0.5, dur: 0.45 },
-        { freq: 880, start: 1.05, dur: 0.45 },
-        { freq: 1174, start: 1.55, dur: 0.45 }
-      ];
-      pattern.forEach(p => {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = "triangle";
-        osc.frequency.setValueAtTime(p.freq, now + p.start);
-        gain.gain.setValueAtTime(0.35, now + p.start);
-        gain.gain.exponentialRampToValueAtTime(0.01, now + p.start + p.dur);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start(now + p.start);
-        osc.stop(now + p.start + p.dur);
+      [{ f: 880, s: 0 }, { f: 1174, s: 0.45 }, { f: 880, s: 0.9 }].forEach(p => {
+        const osc = ctx.createOscillator(), gain = ctx.createGain();
+        osc.type = "triangle"; osc.frequency.setValueAtTime(p.f, now + p.s);
+        gain.gain.setValueAtTime(0.32, now + p.s);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + p.s + 0.4);
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(now + p.s); osc.stop(now + p.s + 0.4);
       });
     } catch (e) {}
   }
 
-  // اتصال مستقر بـ Google Apps Script مع تخطي الكاش ومهلة زمنية
+  // ضغط الصورة وطباعة ختم التاريخ والوقت بالإنكليزي وكشف إن كانت من المعرض
+  function processImageFile(file, labelText) {
+    return new Promise((resolve, reject) => {
+      const nowMs = Date.now();
+      const diffSec = Math.abs(nowMs - (file.lastModified || nowMs)) / 1000;
+      const isGallery = diffSec > 120; // إذا فرق الوقت أكثر من دقيقتين غالباً من المعرض
+      const fileDateStr = formatEnDate(file.lastModified || nowMs);
+      const sourceLabel = isGallery
+        ? `⚠️ تم اختيارها من المعرض | تاريخ الملف: ${fileDateStr}`
+        : `📷 التقاط مباشر الآن | ${formatEnDate(nowMs)}`;
+
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error("تعذرت قراءة الصورة"));
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onerror = () => reject(new Error("ملف الصورة غير صالح"));
+        img.onload = () => {
+          const maxW = 1000;
+          const scale = img.width > maxW ? maxW / img.width : 1;
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.round(img.width * scale);
+          canvas.height = Math.round(img.height * scale);
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+          // شريط ختم التاريخ والوقت أسفل الصورة
+          const barH = Math.max(30, Math.round(canvas.height * 0.065));
+          ctx.fillStyle = isGallery ? "rgba(180, 83, 9, 0.85)" : "rgba(15, 23, 42, 0.82)";
+          ctx.fillRect(0, canvas.height - barH, canvas.width, barH);
+          ctx.fillStyle = "#ffffff";
+          ctx.font = `bold ${Math.max(13, Math.round(barH * 0.48))}px Arial`;
+          ctx.textAlign = "right";
+          const stamp = `${labelText ? labelText + " | " : ""}${formatEnDate(nowMs)} ${isGallery ? "(GALLERY: " + fileDateStr + ")" : "(LIVE)"}`;
+          ctx.fillText(stamp, canvas.width - 12, canvas.height - Math.round(barH * 0.3));
+
+          resolve({
+            base64: canvas.toDataURL("image/jpeg", 0.72),
+            source: sourceLabel,
+            isGallery,
+            takenAt: formatEnDate(nowMs),
+            fileDate: fileDateStr
+          });
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function handlePhotoSelected(input, targetObj, key, previewId, labelText) {
+    const file = input.files && input.files[0];
+    if (!file) return;
+    const prevEl = document.getElementById(previewId);
+    prevEl.innerHTML = `<span style="font-size:12px;color:#64748b;">⏳ جاري معالجة الصورة...</span>`;
+    try {
+      const processed = await processImageFile(file, labelText);
+      targetObj[key] = processed;
+      prevEl.innerHTML = `
+        <div class="photo-preview-wrap">
+          <img class="photo-thumb" src="${processed.base64}" onclick="openLightbox('${processed.base64}', '${processed.source}')" />
+          <div class="photo-meta">
+            <div style="font-weight:700;color:${processed.isGallery ? '#b45309' : '#166534'};">${processed.source}</div>
+            <button type="button" class="btn btn-red btn-sm" style="padding:2px 7px;font-size:11px;margin-top:4px;" onclick="deletePhoto('${key}', '${previewId}', ${targetObj === endTripDocsPhotos})">حذف</button>
+          </div>
+        </div>
+      `;
+    } catch (e) {
+      prevEl.innerHTML = `<span style="color:var(--red);font-size:12px;">❌ ${e.message}</span>`;
+    }
+  }
+
+  function deletePhoto(key, previewId, isEnd) {
+    if (isEnd) delete endTripDocsPhotos[key];
+    else delete vehicleDocsPhotos[key];
+    const el = document.getElementById(previewId);
+    if (el) el.innerHTML = "";
+  }
+
+  async function uploadPhotoIfPossible(photoObj, fileName) {
+    if (!photoObj || !photoObj.base64) return null;
+    try {
+      const res = await api({
+        action: "uploadPhoto",
+        base64: photoObj.base64,
+        fileName,
+        folderName: "AlTasweeb_Fleet_Photos"
+      }, 0);
+      if (res && res.ok && res.url) {
+        return { url: res.url, viewUrl: res.viewUrl || res.url, source: photoObj.source, isGallery: photoObj.isGallery, takenAt: photoObj.takenAt };
+      }
+    } catch (e) {}
+    // إذا ما مضافة دالة uploadPhoto في Code.gs بعد، نخزن رابط Base64 مصغر حتى يشتغل فوراً
+    return { url: photoObj.base64, viewUrl: photoObj.base64, source: photoObj.source, isGallery: photoObj.isGallery, takenAt: photoObj.takenAt };
+  }
+
   async function api(payload, retries = 1) {
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 15000);
+    const timeoutId = setTimeout(() => controller.abort(), 18000);
     try {
       const urlWithBust = SCRIPT_URL + (SCRIPT_URL.includes("?") ? "&" : "?") + "_t=" + Date.now();
       const res = await fetch(urlWithBust, {
@@ -584,15 +678,14 @@
         signal: controller.signal
       });
       clearTimeout(timeoutId);
-      const text = await res.text();
-      return JSON.parse(text);
+      return JSON.parse(await res.text());
     } catch (err) {
       clearTimeout(timeoutId);
       if (retries > 0) {
         await new Promise(r => setTimeout(r, 800));
         return api(payload, retries - 1);
       }
-      throw new Error(err.name === "AbortError" ? "انتهت مهلة الاتصال بالسيرفر، حاول مرة أخرى" : err.message);
+      throw new Error(err.name === "AbortError" ? "انتهت مهلة الاتصال بالسيرفر" : err.message);
     }
   }
 
@@ -602,14 +695,11 @@
     const btn = document.getElementById("loginBtn");
     msg.textContent = "جاري التحقق...";
     if (!code) { msg.textContent = "أدخل الرمز أولاً"; return; }
-
     if (code === ADMIN_PASS) {
       currentUser = { role: "ADMIN", name: "غرفة المراقبة" };
       localStorage.setItem("altasweeb_user", JSON.stringify(currentUser));
-      startApp();
-      return;
+      startApp(); return;
     }
-
     btn.disabled = true;
     try {
       const res = await api({ action: "loginLeader", code });
@@ -617,14 +707,9 @@
         currentUser = { role: "LEADER", ...res.leader };
         localStorage.setItem("altasweeb_user", JSON.stringify(currentUser));
         startApp();
-      } else {
-        msg.textContent = res.message || "الرمز غير صحيح أو الحساب محذوف";
-      }
-    } catch (err) {
-      msg.textContent = "خطأ بالاتصال بالسيرفر: " + err.message;
-    } finally {
-      btn.disabled = false;
-    }
+      } else msg.textContent = res.message || "الرمز غير صحيح";
+    } catch (err) { msg.textContent = "خطأ بالاتصال: " + err.message; }
+    finally { btn.disabled = false; }
   }
 
   function logout(msg) {
@@ -646,28 +731,23 @@
     } else {
       document.getElementById("leaderView").classList.remove("hidden");
       document.getElementById("leaderNameDisplay").textContent = "مرحباً، " + currentUser.name;
-      if (!document.querySelector("#driversContainer .driver-box")) addDriverRow();
-      loadLeaderDraft();
+      if (!document.querySelector("#driversContainer .driver-box")) addVehicleRow();
     }
     refreshData(true);
     clearInterval(pollTimer);
-    pollTimer = setInterval(() => refreshData(false), 7000);
+    pollTimer = setInterval(() => refreshData(false), 8000);
   }
 
-  // زر تحديث حقيقي يفرش البيانات بدون ضياع الحالة أو الحساب أو التبويب
   async function manualRefresh(btn) {
-    if (currentUser && currentUser.role === "LEADER") saveLeaderDraft();
-    const origHtml = btn.innerHTML;
+    const orig = btn.innerHTML;
     btn.disabled = true;
     btn.innerHTML = `<span class="spin">🔄</span> جاري التحديث...`;
     try {
       await refreshData(true);
       showToast("✅ تم التحديث الآن وجلب أحدث البيانات");
-    } catch (e) {
-      showToast("⚠️ تعذر التحديث حالياً");
     } finally {
       btn.disabled = false;
-      btn.innerHTML = origHtml;
+      btn.innerHTML = orig;
     }
   }
 
@@ -681,71 +761,84 @@
       const payload = { action: "getDashboardData" };
       if (currentUser.role === "LEADER") payload.leaderId = currentUser.id;
       const res = await api(payload, 0);
-
-      if (res.forceLogout) {
-        logout(res.message || "تم حذف حسابك من غرفة المراقبة!");
-        return;
-      }
+      if (res.forceLogout) return logout(res.message);
       if (!res.ok) return;
-
       cachedData = res;
-      if (statusEl) {
-        statusEl.innerHTML = `<span class="live-dot"></span> متصل لحظياً ✓`;
-        statusEl.className = "badge b-approved";
-      }
-      if (adminBadge) {
-        adminBadge.innerHTML = `<span class="live-dot"></span> بث مباشر (${formatEnDate(new Date()).split(" ")[1]})`;
-        adminBadge.className = "badge b-approved";
-      }
-
+      if (statusEl) { statusEl.innerHTML = `<span class="live-dot"></span> متصل لحظياً ✓`; statusEl.className = "badge b-approved"; }
+      if (adminBadge) { adminBadge.innerHTML = `<span class="live-dot"></span> بث مباشر (${formatEnDate(new Date()).split(" ")[1]})`; adminBadge.className = "badge b-approved"; }
       if (currentUser.role === "ADMIN") {
-        if (res.notifications.length > lastNotifCount && lastNotifCount !== 0) {
-          playAlertSound();
-        }
+        if (res.notifications.length > lastNotifCount && lastNotifCount !== 0) playAlertSound();
         lastNotifCount = res.notifications.length;
         renderAdmin();
-      } else {
-        renderLeader();
-      }
+      } else renderLeader();
     } catch (e) {
-      if (statusEl) {
-        statusEl.textContent = "جاري إعادة الاتصال...";
-        statusEl.className = "badge b-pending";
-      }
-      if (adminBadge) {
-        adminBadge.textContent = "إعادة الاتصال...";
-        adminBadge.className = "badge b-pending";
-      }
-    } finally {
-      isFetching = false;
-    }
+      if (statusEl) { statusEl.textContent = "جاري إعادة الاتصال..."; statusEl.className = "badge b-pending"; }
+    } finally { isFetching = false; }
   }
 
-  // إضافة بطاقة سائق/مركبة مع قائمة سلامة (34 بنداً) خاصة بها
-  function addDriverRow() {
+  // ===== إضافة مركبة مع دعم أكثر من سائق + 4 أقسام توثيق + 34 بند سلامة =====
+  function addVehicleRow() {
+    const vId = ++vehicleCounter;
     const container = document.getElementById("driversContainer");
     const idx = container.children.length;
     const div = document.createElement("div");
     div.className = "driver-box";
+    div.dataset.vid = vId;
     div.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:6px;">
-        <strong class="v-title" style="color:var(--navy);font-size:15px;">🚙 سائق / مركبة رقم ${idx + 1}</strong>
+        <strong class="v-title" style="color:var(--navy);font-size:15px;">🚙 مركبة رقم ${idx + 1}</strong>
         <div class="btn-group">
           ${idx > 0 ? `<button type="button" class="btn btn-outline btn-sm" onclick="copyPrevRoute(this)">📍 نفس المسار السابق</button>` : ""}
-          ${idx > 0 ? `<button type="button" class="btn btn-red btn-sm" onclick="removeDriverRow(this)">حذف</button>` : ""}
+          ${idx > 0 ? `<button type="button" class="btn btn-red btn-sm" onclick="this.closest('.driver-box').remove();">حذف</button>` : ""}
         </div>
       </div>
+
       <div class="grid-2">
-        <input class="d-name" placeholder="اسم السائق" />
-        <input class="d-plate" placeholder="رقم اللوحة" />
-        <input class="d-phone" placeholder="رقم الهاتف" />
+        <input class="d-plate" placeholder="رقم اللوحة / نوع السيارة" />
         <input class="d-from" placeholder="نقطة الانطلاق" />
         <input class="d-to" placeholder="الوجهة" />
       </div>
 
-      <!-- قائمة معدات السلامة المنسدلة الخاصة بهذه السيارة -->
+      <!-- السائقين (سائقين أو أكثر لنفس السيارة) -->
+      <div style="margin-top:10px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+          <strong style="font-size:13px;color:var(--navy);">👨‍✈️ السائقون المرافقون لهذه المركبة:</strong>
+          <button type="button" class="btn btn-outline btn-sm" onclick="addSubDriver(this)">➕ إضافة سائق آخر لنفس السيارة</button>
+        </div>
+        <div class="sub-drivers-list">
+          <div class="sub-driver-row">
+            <input class="sd-name" placeholder="اسم السائق 1" />
+            <input class="sd-phone" placeholder="رقم الهاتف" />
+            <span class="badge b-done">أساسي</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- الأقسام الأربعة للتوثيق والصور المباشرة والملاحظات -->
+      <div class="docs-grid">
+        ${DOC_SECTIONS.map(sec => {
+          const pKey = `v${vId}_${sec.key}`;
+          const prevId = `prev_${pKey}`;
+          return `
+            <div class="doc-card" data-dockey="${sec.key}">
+              <div class="doc-header">
+                <label><input type="checkbox" class="doc-check" /> ${sec.icon} ${sec.label}</label>
+              </div>
+              <label class="photo-btn">
+                📷 التقاط صورة مباشرة
+                <input type="file" accept="image/*" capture="environment" class="hidden"
+                  onchange="handlePhotoSelected(this, vehicleDocsPhotos, '${pKey}', '${prevId}', '${sec.label}')" />
+              </label>
+              <div id="${prevId}"></div>
+              <textarea class="doc-note" rows="2" placeholder="${sec.placeholder}"></textarea>
+            </div>
+          `;
+        }).join("")}
+      </div>
+
+      <!-- قائمة معدات السلامة المنسدلة لكل سيارة -->
       <div class="v-safety-wrap">
-        <button type="button" class="safety-toggle" onclick="toggleVehicleSafety(this)">
+        <button type="button" class="safety-toggle" onclick="this.nextElementSibling.classList.toggle('hidden');this.classList.toggle('open');">
           <span>📋 معدات السلامة لهذه السيارة (34 بنداً)</span>
           <span style="display:inline-flex;align-items:center;gap:6px;">
             <span class="v-safety-badge badge b-pending">0 / 34 محدد</span>
@@ -756,12 +849,12 @@
           <div class="safety-actions-bar">
             <button type="button" class="btn btn-green btn-sm" onclick="setVehicleAllSafety(this, true)">✅ تحديد الكل (OK)</button>
             <button type="button" class="btn btn-outline btn-sm" onclick="setVehicleAllSafety(this, false)">❌ إلغاء الكل</button>
-            <button type="button" class="btn btn-navy btn-sm" onclick="closeVehicleSafety(this)">إغلاق القائمة</button>
+            <button type="button" class="btn btn-navy btn-sm" onclick="this.closest('.safety-panel-inner').classList.add('hidden');">إغلاق</button>
           </div>
           <div class="safety-list">
             ${SAFETY_ITEMS.map(item => `
               <label class="safety-item">
-                <input type="checkbox" class="v-safety-check" data-id="${item.id}" data-name="${item.ar}" onchange="updateVehicleSafetyBadge(this.closest('.driver-box')); saveLeaderDraft();" />
+                <input type="checkbox" class="v-safety-check" data-name="${item.ar}" onchange="updateVehicleSafetyBadge(this.closest('.driver-box'));" />
                 <div class="safety-icon">${item.icon}</div>
                 <div style="flex:1;">
                   <div style="font-weight:700;color:var(--navy);font-size:13px;">${item.id}. ${item.ar} <small style="color:#64748b;">(${item.en})</small></div>
@@ -776,13 +869,17 @@
     container.appendChild(div);
   }
 
-  function removeDriverRow(btn) {
-    btn.closest(".driver-box").remove();
-    document.querySelectorAll("#driversContainer .driver-box").forEach((b, i) => {
-      const t = b.querySelector(".v-title");
-      if (t) t.textContent = `🚙 سائق / مركبة رقم ${i + 1}`;
-    });
-    saveLeaderDraft();
+  function addSubDriver(btn) {
+    const list = btn.closest(".driver-box").querySelector(".sub-drivers-list");
+    const count = list.children.length + 1;
+    const row = document.createElement("div");
+    row.className = "sub-driver-row";
+    row.innerHTML = `
+      <input class="sd-name" placeholder="اسم السائق ${count}" />
+      <input class="sd-phone" placeholder="رقم الهاتف" />
+      <button type="button" class="btn btn-red btn-sm" onclick="this.parentElement.remove()">حذف</button>
+    `;
+    list.appendChild(row);
   }
 
   function copyPrevRoute(btn) {
@@ -791,25 +888,12 @@
     if (!prev) return;
     box.querySelector(".d-from").value = prev.querySelector(".d-from").value;
     box.querySelector(".d-to").value = prev.querySelector(".d-to").value;
-    saveLeaderDraft();
   }
 
-  function toggleVehicleSafety(btn) {
-    const panel = btn.nextElementSibling;
-    panel.classList.toggle("hidden");
-    btn.classList.toggle("open");
-  }
-  function closeVehicleSafety(btn) {
-    const panel = btn.closest(".safety-panel-inner");
-    const toggle = panel.previousElementSibling;
-    panel.classList.add("hidden");
-    toggle.classList.remove("open");
-  }
   function setVehicleAllSafety(btn, state) {
     const box = btn.closest(".driver-box");
     box.querySelectorAll(".v-safety-check").forEach(cb => cb.checked = state);
     updateVehicleSafetyBadge(box);
-    saveLeaderDraft();
   }
   function updateVehicleSafetyBadge(box) {
     const all = box.querySelectorAll(".v-safety-check").length;
@@ -821,79 +905,97 @@
 
   async function submitForApproval() {
     const btn = document.getElementById("submitApprovalBtn");
-    const drivers = [];
-    const globalMissingSet = new Set();
+    const boxes = Array.from(document.querySelectorAll("#driversContainer .driver-box"));
+    if (boxes.length === 0) return alert("أضف مركبة واحدة على الأقل!");
 
-    document.querySelectorAll("#driversContainer .driver-box").forEach(box => {
-      const name = box.querySelector(".d-name").value.trim();
-      const plate = box.querySelector(".d-plate").value.trim();
-      if (name || plate) {
-        const missing = [];
-        box.querySelectorAll(".v-safety-check").forEach(cb => {
-          if (!cb.checked) {
-            missing.push(cb.dataset.name);
-            globalMissingSet.add(`[${plate || name}] ${cb.dataset.name}`);
-          }
-        });
-        drivers.push({
-          name, plate,
-          phone: box.querySelector(".d-phone").value.trim(),
-          from: box.querySelector(".d-from").value.trim(),
-          to: box.querySelector(".d-to").value.trim(),
-          missingSafety: missing
-        });
-      }
-    });
-    if (drivers.length === 0) return alert("أضف بيانات سائق واحد على الأقل!");
-
-    const missingSafety = Array.from(globalMissingSet);
-
-    const originalText = btn.textContent;
+    const origText = btn.textContent;
     btn.disabled = true;
-    btn.textContent = "⏳ جاري الإرسال إلى غرفة المراقبة...";
+    btn.textContent = "⏳ جاري رفع الصور وإرسال الطلب...";
     isBusyAction = true;
 
     try {
+      const drivers = [];
+      const globalMissingSet = new Set();
+
+      for (const box of boxes) {
+        const vId = box.dataset.vid;
+        const plate = box.querySelector(".d-plate").value.trim();
+        const from = box.querySelector(".d-from").value.trim();
+        const to = box.querySelector(".d-to").value.trim();
+
+        const subDrivers = [];
+        box.querySelectorAll(".sub-driver-row").forEach(r => {
+          const n = r.querySelector(".sd-name").value.trim();
+          const p = r.querySelector(".sd-phone").value.trim();
+          if (n || p) subDrivers.push({ name: n, phone: p });
+        });
+        if (!plate && subDrivers.length === 0) continue;
+
+        // التحقق من الأقسام الأربعة: إذا ماكو صورة لازم يكتب ملاحظة
+        const docs = {};
+        for (const sec of DOC_SECTIONS) {
+          const card = box.querySelector(`.doc-card[data-dockey="${sec.key}"]`);
+          const checked = card.querySelector(".doc-check").checked;
+          const note = card.querySelector(".doc-note").value.trim();
+          const pKey = `v${vId}_${sec.key}`;
+          const photoObj = vehicleDocsPhotos[pKey] || null;
+          if (!photoObj && !note) {
+            throw new Error(`في المركبة [${plate || vId}] قسم "${sec.label}": يرجى التقاط صورة أو كتابة ملاحظة توضيحية (مثلاً: غير متوفر).`);
+          }
+          let uploaded = null;
+          if (photoObj) {
+            uploaded = await uploadPhotoIfPossible(photoObj, `Trip_${plate || vId}_${sec.key}_${Date.now()}.jpg`);
+          }
+          docs[sec.key] = { checked, note, photo: uploaded };
+        }
+
+        const missingSafety = [];
+        box.querySelectorAll(".v-safety-check").forEach(cb => {
+          if (!cb.checked) {
+            missingSafety.push(cb.dataset.name);
+            globalMissingSet.add(`[${plate || subDrivers[0]?.name || vId}] ${cb.dataset.name}`);
+          }
+        });
+
+        const primaryName = subDrivers.map(s => s.name).filter(Boolean).join(" / ");
+        const primaryPhone = subDrivers.map(s => s.phone).filter(Boolean).join(" / ");
+        drivers.push({ name: primaryName, phone: primaryPhone, subDrivers, plate, from, to, missingSafety, docs });
+      }
+
+      if (drivers.length === 0) throw new Error("أضف بيانات مركبة أو سائق واحد على الأقل!");
+
       const res = await api({
         action: "submitApproval",
         leaderId: currentUser.id,
         leaderName: currentUser.name,
         leaderPhone: currentUser.phone,
         drivers,
-        missingSafety
+        missingSafety: Array.from(globalMissingSet)
       }, 2);
       if (res.forceLogout) return logout(res.message);
       if (res.ok) {
         alert("✅ تم إرسال طلب التحقق والموافقة لغرفة المراقبة بنجاح!\nرقم الرحلة: " + res.tripId);
         document.getElementById("driversContainer").innerHTML = "";
-        addDriverRow();
-        localStorage.removeItem(DRAFT_KEY);
+        vehicleDocsPhotos = {};
+        addVehicleRow();
         await refreshData(true);
-      } else {
-        alert("⚠️ تعذّر إرسال الطلب: " + (res.message || "خطأ غير معروف"));
-      }
+      } else alert("⚠️ تعذّر إرسال الطلب: " + (res.message || ""));
     } catch (err) {
-      alert("❌ خطأ في الاتصال بالسيرفر: " + err.message);
+      alert("⚠️ " + err.message);
     } finally {
       isBusyAction = false;
       btn.disabled = false;
-      btn.textContent = originalText;
+      btn.textContent = origText;
     }
   }
 
   function renderLeader() {
     const myTrip = cachedData.trips.find(t =>
-      t.leaderId === currentUser.id &&
-      ["PENDING_APPROVAL", "APPROVED", "ACTIVE"].includes(t.status)
+      t.leaderId === currentUser.id && ["PENDING_APPROVAL", "APPROVED", "ACTIVE"].includes(t.status)
     );
     const activeCard = document.getElementById("leaderActiveTripCard");
     const newCard = document.getElementById("leaderNewTripCard");
-
-    if (!myTrip) {
-      activeCard.classList.add("hidden");
-      newCard.classList.remove("hidden");
-      return;
-    }
+    if (!myTrip) { activeCard.classList.add("hidden"); newCard.classList.remove("hidden"); return; }
 
     newCard.classList.add("hidden");
     activeCard.classList.remove("hidden");
@@ -905,22 +1007,19 @@
       actionBtn = `<button class="btn btn-green" onclick="doStartTrip('${myTrip.tripId}')">🚀 بدء النشاط والانطلاق</button>`;
     } else if (myTrip.status === "ACTIVE") {
       statusBadge = `<span class="badge b-active"><span class="live-dot"></span> الواجب نشط الآن</span>`;
-      actionBtn = `<button class="btn btn-red" onclick="doEndTrip('${myTrip.tripId}')">🏁 إنهاء الرحلة (وصول)</button>`;
+      actionBtn = `<button class="btn btn-red" onclick="openEndTripModal('${myTrip.tripId}')">🏁 إنهاء الرحلة (استمارة العودة)</button>`;
     }
 
     activeCard.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
-        <strong>واجب رقم: ${myTrip.tripId}</strong>
-        ${statusBadge}
+        <strong>واجب رقم: ${myTrip.tripId}</strong> ${statusBadge}
       </div>
-      <div style="font-size:13px;background:#f8fafc;padding:10px 12px;border-radius:10px;margin-bottom:12px;border:1px solid var(--border);">
+      <div style="font-size:13px;background:#f8fafc;padding:10px;border-radius:10px;margin-bottom:10px;border:1px solid var(--border);">
         <b>ملخص معدات السلامة:</b> ${myTrip.safetySummary}
       </div>
       ${myTrip.drivers.map((d, i) => `
         <div class="driver-box" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
-          <div>
-            <b>${d.name}</b> — لوحة: <b>${d.plate}</b> (${d.from} ← ${d.to})
-          </div>
+          <div><b>${d.name}</b> — لوحة: <b>${d.plate}</b> (${d.from} ← ${d.to})</div>
           <div class="btn-group">
             <button class="btn btn-outline btn-sm" style="border-color:var(--amber);color:var(--amber);" onclick="openIssueModal('${myTrip.tripId}', ${i})">⚠️ إبلاغ عن عطل</button>
             <button class="btn btn-outline btn-sm" onclick="openChangeModal('${myTrip.tripId}', ${i})">🔄 تبديل السائق</button>
@@ -936,25 +1035,76 @@
     try {
       const res = await api({ action: "startTrip", tripId, leaderId: currentUser.id });
       if (res.forceLogout) return logout(res.message);
-      if (!res.ok) alert(res.message || "تعذر بدء النشاط");
       await refreshData(true);
-    } catch (err) {
-      alert("خطأ في الاتصال: " + err.message);
-    } finally {
-      isBusyAction = false;
-    }
+    } finally { isBusyAction = false; }
   }
-  async function doEndTrip(tripId) {
-    if (!confirm("تأكيد الوصول وإنهاء الواجب؟")) return;
+
+  // استمارة العودة قبل الإنهاء
+  function openEndTripModal(tripId) {
+    endTripDocsPhotos = {};
+    document.getElementById("etTripId").value = tripId;
+    document.getElementById("etDriversConfirm").checked = false;
+    document.getElementById("endTripDocsContainer").innerHTML = DOC_SECTIONS.map(sec => `
+      <div class="doc-card" data-etkey="${sec.key}">
+        <div class="doc-header"><span>${sec.icon} إرجاع: ${sec.label}</span></div>
+        <label class="photo-btn">
+          📷 التقاط صورة عودة مباشرة
+          <input type="file" accept="image/*" capture="environment" class="hidden"
+            onchange="handlePhotoSelected(this, endTripDocsPhotos, '${sec.key}', 'etprev_${sec.key}', 'عودة - ${sec.label}')" />
+        </label>
+        <div id="etprev_${sec.key}"></div>
+        <textarea class="et-note" rows="2" placeholder="${sec.placeholder}"></textarea>
+      </div>
+    `).join("");
+    document.getElementById("endTripModal").classList.remove("hidden");
+  }
+  function closeEndTripModal() { document.getElementById("endTripModal").classList.add("hidden"); }
+
+  async function submitEndTripWithDocs() {
+    const tripId = document.getElementById("etTripId").value;
+    const confirmed = document.getElementById("etDriversConfirm").checked;
+    if (!confirmed) return alert("يرجى تأكيد عودة السواق أولاً!");
+
+    const btn = document.getElementById("confirmEndTripBtn");
+    btn.disabled = true; btn.textContent = "⏳ جاري رفع صور العودة وإنهاء الرحلة...";
     isBusyAction = true;
     try {
+      const summaryParts = [];
+      for (const sec of DOC_SECTIONS) {
+        const card = document.querySelector(`#endTripDocsContainer .doc-card[data-etkey="${sec.key}"]`);
+        const note = card.querySelector(".et-note").value.trim();
+        const photoObj = endTripDocsPhotos[sec.key] || null;
+        if (!photoObj && !note) throw new Error(`قسم "${sec.label}": التقط صورة عودة أو اكتب ملاحظة.`);
+        let uploaded = null;
+        if (photoObj) uploaded = await uploadPhotoIfPossible(photoObj, `Return_${tripId}_${sec.key}_${Date.now()}.jpg`);
+        summaryParts.push(`${sec.label}: ${note || "تم التصوير"} ${uploaded ? "[صورة]" : ""}`);
+      }
+      // إرسال ملاحظة العودة وإغلاق الرحلة
+      await api({
+        action: "changeDriver",
+        tripId,
+        driverIndex: 0,
+        newName: "", newPlate: "", newPhone: "",
+        reason: "🏁 تقرير العودة والإنهاء",
+        note: summaryParts.join(" | ")
+      });
       await api({ action: "endTrip", tripId });
+      closeEndTripModal();
+      showToast("✅ تم توثيق العودة وإنهاء الرحلة بنجاح");
       await refreshData(true);
-    } catch (err) {
-      alert("خطأ في الاتصال: " + err.message);
+    } catch (e) {
+      alert("⚠️ " + e.message);
     } finally {
       isBusyAction = false;
+      btn.disabled = false; btn.textContent = "🏁 تأكيد الإنهاء وإرسال التقرير";
     }
+  }
+
+  async function adminCloseTrip(tripId) {
+    if (!confirm("تأكيد الإغلاق الإداري للرحلة؟")) return;
+    isBusyAction = true;
+    try { await api({ action: "endTrip", tripId }); await refreshData(true); }
+    finally { isBusyAction = false; }
   }
 
   function openIssueModal(tripId, idx) {
@@ -963,38 +1113,22 @@
     document.getElementById("irNote").value = "";
     document.getElementById("issueReportModal").classList.remove("hidden");
   }
-  function closeIssueModal() {
-    document.getElementById("issueReportModal").classList.add("hidden");
-  }
+  function closeIssueModal() { document.getElementById("issueReportModal").classList.add("hidden"); }
   async function confirmIssueReport() {
     const noteText = document.getElementById("irNote").value.trim();
-    const issueType = document.getElementById("irType").value;
     if (!noteText) return alert("اكتب تفاصيل العطل أو الملاحظة أولاً!");
-
     isBusyAction = true;
     try {
       const res = await api({
         action: "changeDriver",
         tripId: document.getElementById("irTripId").value,
         driverIndex: document.getElementById("irDriverIndex").value,
-        newName: "",
-        newPlate: "",
-        newPhone: "",
-        reason: "⚠️ بلاغ: " + issueType,
+        newName: "", newPlate: "", newPhone: "",
+        reason: "⚠️ بلاغ: " + document.getElementById("irType").value,
         note: noteText
       });
-      if (res.ok) {
-        closeIssueModal();
-        showToast("✅ تم إرسال البلاغ لغرفة المراقبة بنجاح");
-        await refreshData(true);
-      } else {
-        alert(res.message || "تعذر إرسال البلاغ");
-      }
-    } catch (err) {
-      alert("خطأ في الاتصال: " + err.message);
-    } finally {
-      isBusyAction = false;
-    }
+      if (res.ok) { closeIssueModal(); showToast("✅ تم إرسال البلاغ للمراقب"); await refreshData(true); }
+    } finally { isBusyAction = false; }
   }
 
   function openChangeModal(tripId, idx) {
@@ -1002,9 +1136,7 @@
     document.getElementById("cdDriverIndex").value = idx;
     document.getElementById("changeDriverModal").classList.remove("hidden");
   }
-  function closeChangeModal() {
-    document.getElementById("changeDriverModal").classList.add("hidden");
-  }
+  function closeChangeModal() { document.getElementById("changeDriverModal").classList.add("hidden"); }
   async function confirmDriverChange() {
     isBusyAction = true;
     try {
@@ -1018,17 +1150,8 @@
         reason: document.getElementById("cdReason").value,
         note: document.getElementById("cdNote").value.trim()
       });
-      if (res.ok) {
-        closeChangeModal();
-        await refreshData(true);
-      } else {
-        alert(res.message || "تعذر التعديل");
-      }
-    } catch (err) {
-      alert("خطأ في الاتصال: " + err.message);
-    } finally {
-      isBusyAction = false;
-    }
+      if (res.ok) { closeChangeModal(); await refreshData(true); }
+    } finally { isBusyAction = false; }
   }
 
   function switchTab(id, btn) {
@@ -1042,57 +1165,57 @@
     document.getElementById("selectedCountLabel").textContent = `المحدد: ${selectedTripIds.size} رحلة`;
     const allChecks = document.querySelectorAll(".row-check");
     const selectAll = document.getElementById("selectAllHistory");
-    if (selectAll && allChecks.length > 0) {
-      selectAll.checked = Array.from(allChecks).every(cb => cb.checked);
-    }
+    if (selectAll && allChecks.length > 0) selectAll.checked = Array.from(allChecks).every(cb => cb.checked);
   }
-
   function toggleRowSelection(tripId, checked) {
-    if (checked) selectedTripIds.add(tripId);
-    else selectedTripIds.delete(tripId);
+    if (checked) selectedTripIds.add(tripId); else selectedTripIds.delete(tripId);
     updateSelectedCountLabel();
   }
-
   function toggleSelectAllHistory(masterCb) {
     document.querySelectorAll(".row-check").forEach(cb => {
       cb.checked = masterCb.checked;
-      if (masterCb.checked) selectedTripIds.add(cb.value);
-      else selectedTripIds.delete(cb.value);
+      if (masterCb.checked) selectedTripIds.add(cb.value); else selectedTripIds.delete(cb.value);
     });
     updateSelectedCountLabel();
   }
 
   async function deleteSelectedTrips() {
     if (selectedTripIds.size === 0) return alert("حدد رحلة واحدة على الأقل للحذف!");
-    if (!confirm(`هل أنت متأكد من حذف ${selectedTripIds.size} رحلة/رحلات نهائياً من السجل و Google Sheets؟`)) return;
+    if (!confirm(`حذف ${selectedTripIds.size} رحلة نهائياً؟`)) return;
     isBusyAction = true;
     try {
       const res = await api({ action: "deleteTrips", tripIds: Array.from(selectedTripIds) });
-      if (res.ok) {
-        selectedTripIds.clear();
-        const selectAll = document.getElementById("selectAllHistory");
-        if (selectAll) selectAll.checked = false;
-        await refreshData(true);
-        showToast(`✅ تم حذف ${res.deleted} رحلة/رحلات نهائياً`);
-      } else {
-        alert("⚠️ تعذر الحذف: " + (res.message || ""));
-      }
-    } catch (err) {
-      alert("خطأ في الاتصال: " + err.message);
-    } finally {
-      isBusyAction = false;
-    }
+      if (res.ok) { selectedTripIds.clear(); await refreshData(true); showToast(`✅ تم حذف ${res.deleted} رحلة`); }
+    } finally { isBusyAction = false; }
+  }
+
+  function renderAdminPhotosHtml(trip) {
+    const chips = [];
+    (trip.drivers || []).forEach(d => {
+      if (!d.docs) return;
+      DOC_SECTIONS.forEach(sec => {
+        const entry = d.docs[sec.key];
+        if (!entry) return;
+        if (entry.photo && entry.photo.url) {
+          chips.push(`
+            <div class="admin-photo-chip">
+              <img src="${entry.photo.url}" onclick="openLightbox('${entry.photo.url}', '[${d.plate}] ${sec.label} — ${entry.photo.source || ""}')" />
+              <div><b>${sec.icon} ${sec.label}</b><br><small style="color:#64748b;">${entry.note || ""}</small></div>
+            </div>
+          `);
+        } else if (entry.note) {
+          chips.push(`<div class="admin-photo-chip"><b>${sec.icon} ${sec.label}:</b>&nbsp;<span>${entry.note}</span></div>`);
+        }
+      });
+    });
+    return chips.length ? `<div class="admin-photos-strip">${chips.join("")}</div>` : "";
   }
 
   function renderAdmin() {
     const live = cachedData.trips.filter(t => ["PENDING_APPROVAL", "APPROVED", "ACTIVE"].includes(t.status));
-    const pendingCount = live.filter(t => t.status === "PENDING_APPROVAL").length;
-    const activeCount = live.filter(t => t.status === "ACTIVE").length;
-    const vehiclesCount = live.reduce((acc, t) => acc + (t.drivers ? t.drivers.length : 0), 0);
-
-    document.getElementById("statPending").textContent = pendingCount;
-    document.getElementById("statActive").textContent = activeCount;
-    document.getElementById("statVehicles").textContent = vehiclesCount;
+    document.getElementById("statPending").textContent = live.filter(t => t.status === "PENDING_APPROVAL").length;
+    document.getElementById("statActive").textContent = live.filter(t => t.status === "ACTIVE").length;
+    document.getElementById("statVehicles").textContent = live.reduce((a, t) => a + (t.drivers ? t.drivers.length : 0), 0);
     document.getElementById("statNotifs").textContent = cachedData.notifications.length;
 
     document.getElementById("liveTripsContainer").innerHTML = live.length === 0
@@ -1101,9 +1224,7 @@
         <div class="driver-box">
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
             <div><strong>${t.leaderName}</strong> <small style="color:#64748b;">(${t.tripId})</small></div>
-            <span class="badge ${t.status === 'PENDING_APPROVAL' ? 'b-pending' : t.status === 'APPROVED' ? 'b-approved' : 'b-active'}">
-              ${t.status === 'ACTIVE' ? '<span class="live-dot"></span> ' : ''}${t.status}
-            </span>
+            <span class="badge ${t.status === 'PENDING_APPROVAL' ? 'b-pending' : t.status === 'APPROVED' ? 'b-approved' : 'b-active'}">${t.status}</span>
           </div>
           <div style="font-size:13px;margin:8px 0;color:${(t.missingSafety && t.missingSafety.length) ? 'var(--red)' : 'var(--green)'};">
             <b>معدات السلامة:</b> ${t.safetySummary}
@@ -1111,12 +1232,14 @@
           <div style="font-size:13px;line-height:1.8;">
             ${t.drivers.map(d => `• <b>${d.name}</b> [${d.plate}] | ${d.from} ← ${d.to} (${d.phone})`).join("<br>")}
           </div>
+          ${renderAdminPhotosHtml(t)}
           <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;">
             ${t.status === "PENDING_APPROVAL" ? `
               <button class="btn btn-green btn-sm" onclick="api({action:'approveTrip',tripId:'${t.tripId}'}).then(()=>refreshData(true))">✅ موافقة على الانطلاق</button>
               <button class="btn btn-red btn-sm" onclick="let r=prompt('سبب الرفض:');if(r!==null)api({action:'rejectTrip',tripId:'${t.tripId}',reason:r}).then(()=>refreshData(true))">❌ رفض</button>
             ` : ""}
-            <button class="btn btn-outline btn-sm" onclick="doEndTrip('${t.tripId}')">🏁 إغلاق إداري</button>
+            <button class="btn btn-navy btn-sm" onclick="printTripPDF('${t.tripId}')">🖨️ طباعة / PDF مع الصور</button>
+            <button class="btn btn-outline btn-sm" onclick="adminCloseTrip('${t.tripId}')">🏁 إغلاق إداري</button>
           </div>
         </div>
       `).join("");
@@ -1134,13 +1257,13 @@
     document.querySelector("#leadersTable tbody").innerHTML = cachedData.leaders.map(l => `
       <tr>
         <td><b>${l.name}</b></td><td>${l.code}</td><td class="en-date">${l.phone}</td>
-        <td><button class="btn btn-red btn-sm" onclick="if(confirm('حذف القائد نهائياً؟'))api({action:'deleteLeader',id:'${l.id}'}).then(()=>refreshData(true))">🗑️ حذف نهائي</button></td>
+        <td><button class="btn btn-red btn-sm" onclick="if(confirm('حذف القائد؟'))api({action:'deleteLeader',id:'${l.id}'}).then(()=>refreshData(true))">🗑️ حذف</button></td>
       </tr>
     `).join("");
 
     const done = cachedData.trips.filter(t => ["COMPLETED", "REJECTED"].includes(t.status));
     document.querySelector("#historyTable tbody").innerHTML = done.length === 0
-      ? `<tr><td colspan="7" style="text-align:center;color:#64748b;padding:20px;">لا توجد رحلات مؤرشفة بعد.</td></tr>`
+      ? `<tr><td colspan="8" style="text-align:center;color:#64748b;padding:20px;">لا توجد رحلات مؤرشفة بعد.</td></tr>`
       : done.map(t => `
         <tr>
           <td style="text-align:center;">
@@ -1152,9 +1275,59 @@
           <td style="color:${(t.missingSafety && t.missingSafety.length) ? 'var(--red)' : 'var(--green)'};font-weight:600;">${t.safetySummary}</td>
           <td><span class="badge ${t.status === 'COMPLETED' ? 'b-approved' : 'b-rejected'}">${t.status}</span></td>
           <td class="en-date" style="white-space:nowrap;">${formatEnDate(t.createdAt)}</td>
+          <td><button class="btn btn-navy btn-sm" onclick="printTripPDF('${t.tripId}')">🖨️ PDF</button></td>
         </tr>
       `).join("");
     updateSelectedCountLabel();
+  }
+
+  // ===== طباعة / حفظ تقرير PDF كامل مع الصور =====
+  function printTripPDF(tripId) {
+    const t = cachedData.trips.find(x => x.tripId === tripId);
+    if (!t) return;
+    const win = window.open("", "_blank");
+    const photosBlocks = [];
+    (t.drivers || []).forEach(d => {
+      if (!d.docs) return;
+      DOC_SECTIONS.forEach(sec => {
+        const entry = d.docs[sec.key];
+        if (!entry) return;
+        photosBlocks.push(`
+          <div style="border:1px solid #cbd5e1;border-radius:8px;padding:10px;page-break-inside:avoid;">
+            <div style="font-weight:bold;color:#0f172a;margin-bottom:4px;">[${d.plate}] ${sec.icon} ${sec.label}</div>
+            <div style="font-size:12px;color:#334155;margin-bottom:6px;"><b>الملاحظة:</b> ${entry.note || "لا توجد"}</div>
+            ${entry.photo && entry.photo.url ? `
+              <img src="${entry.photo.url}" style="max-width:100%;max-height:240px;border-radius:6px;border:1px solid #e2e8f0;" />
+              <div style="font-size:11px;color:#64748b;margin-top:4px;">${entry.photo.source || ""}</div>
+            ` : `<div style="font-size:11px;color:#991b1b;">لم يتم إرفاق صورة</div>`}
+          </div>
+        `);
+      });
+    });
+
+    win.document.write(`
+      <html lang="ar" dir="rtl"><head><title>تقرير رحلة ${t.tripId}</title>
+      <style>body{font-family:Arial,sans-serif;padding:24px;color:#0f172a;} table{width:100%;border-collapse:collapse;margin:14px 0;} th,td{border:1px solid #cbd5e1;padding:8px;font-size:13px;text-align:right;} th{background:#0f172a;color:#fff;} .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;}</style>
+      </head><body>
+      <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #c9a227;padding-bottom:10px;">
+        <div><h2 style="margin:0;">🛡️ شركة التصويب للحراسة والأمن</h2><small>AL-TASWEEB CO. — تقرير رحلة رسمي</small></div>
+        <div style="text-align:left;direction:ltr;"><b>Trip ID:</b> ${t.tripId}<br><b>Status:</b> ${t.status}</div>
+      </div>
+      <table>
+        <tr><th>التيم ليدر</th><td>${t.leaderName}</td><th>وقت الطلب</th><td style="direction:ltr;">${formatEnDate(t.createdAt)}</td></tr>
+        <tr><th>وقت الانطلاق</th><td style="direction:ltr;">${formatEnDate(t.startedAt)}</td><th>وقت الوصول</th><td style="direction:ltr;">${formatEnDate(t.endedAt)}</td></tr>
+        <tr><th>معدات السلامة</th><td colspan="3">${t.safetySummary}</td></tr>
+      </table>
+      <h3>🚙 المركبات والسائقون</h3>
+      <table><thead><tr><th>اللوحة</th><th>السائقون</th><th>الهواتف</th><th>المسار</th></tr></thead><tbody>
+        ${(t.drivers || []).map(d => `<tr><td>${d.plate}</td><td>${d.name}</td><td style="direction:ltr;">${d.phone}</td><td>${d.from} ← ${d.to}</td></tr>`).join("")}
+      </tbody></table>
+      ${(t.changeLogs && t.changeLogs.length) ? `<h3>⚠️ البلاغات والتعديلات وتقرير العودة</h3><ul>${t.changeLogs.map(c => `<li><b>${c.reason || ""}:</b> ${c.note || ""}</li>`).join("")}</ul>` : ""}
+      ${photosBlocks.length ? `<h3>📷 الصور والتوثيق الميداني</h3><div class="grid">${photosBlocks.join("")}</div>` : ""}
+      <script>window.onload=()=>setTimeout(()=>window.print(),400);<\/script>
+      </body></html>
+    `);
+    win.document.close();
   }
 
   async function addNewLeader() {
@@ -1169,79 +1342,53 @@
       document.getElementById("newLeaderCode").value = "";
       document.getElementById("newLeaderPhone").value = "";
       await refreshData(true);
-    } catch (err) {
-      alert("خطأ في الإضافة: " + err.message);
-    } finally {
-      isBusyAction = false;
-    }
+    } finally { isBusyAction = false; }
   }
 
   async function clearNotifs() {
     isBusyAction = true;
-    try {
-      await api({ action: "clearNotifications" });
-      lastNotifCount = 0;
-      await refreshData(true);
-    } finally {
-      isBusyAction = false;
-    }
+    try { await api({ action: "clearNotifications" }); lastNotifCount = 0; await refreshData(true); }
+    finally { isBusyAction = false; }
   }
 
-  // تصدير الإكسل احترافي مع ألوان هادئة وتواريخ إنكليزية (123)
+  // ===== تصدير الإكسل الملوّن الاحترافي =====
   function exportToExcel(onlySelected = false) {
     let targetTrips = cachedData.trips;
     if (onlySelected) {
-      if (selectedTripIds.size === 0) return alert("حدد رحلة واحدة على الأقل للتصدير!");
+      if (selectedTripIds.size === 0) return alert("حدد رحلة واحدة على الأقل!");
       targetTrips = cachedData.trips.filter(t => selectedTripIds.has(t.tripId));
     }
     if (targetTrips.length === 0) return alert("لا توجد بيانات للتصدير!");
 
     const headers = [
-      "رقم الرحلة",
-      "التيم ليدر",
-      "الحالة",
-      "عدد المركبات",
-      "تفاصيل السائقين والمسار",
-      "معدات السلامة (حسب كل سيارة)",
-      "تعديلات / بلاغات",
-      "وقت الطلب (EN)",
-      "وقت الانطلاق (EN)",
-      "وقت الوصول (EN)"
+      "رقم الرحلة", "التيم ليدر", "الحالة", "عدد المركبات",
+      "المركبات والسائقون والمسار", "معدات السلامة", "تعديلات وبلاغات وتقرير العودة",
+      "وقت الطلب (EN)", "وقت الانطلاق (EN)", "وقت الوصول (EN)"
     ];
-
     const dataRows = targetTrips.map(t => [
-      t.tripId,
-      t.leaderName,
-      t.status,
-      t.drivers.length,
+      t.tripId, t.leaderName, t.status, t.drivers.length,
       t.drivers.map(d => `${d.name} [${d.plate}] (${d.from} -> ${d.to})`).join(" | "),
       t.safetySummary || "كاملة",
-      (t.changeLogs || []).map(c => c.reason || c.note).join(" | "),
-      formatEnDate(t.createdAt),
-      formatEnDate(t.startedAt),
-      formatEnDate(t.endedAt)
+      (t.changeLogs || []).map(c => `${c.reason || ""}: ${c.note || ""}`).join(" | "),
+      formatEnDate(t.createdAt), formatEnDate(t.startedAt), formatEnDate(t.endedAt)
     ]);
 
     const ws = XLSX.utils.aoa_to_sheet([headers, ...dataRows]);
     ws["!cols"] = [
-      { wch: 15 }, { wch: 18 }, { wch: 18 }, { wch: 13 },
-      { wch: 46 }, { wch: 52 }, { wch: 34 }, { wch: 19 }, { wch: 19 }, { wch: 19 }
+      { wch: 14 }, { wch: 18 }, { wch: 18 }, { wch: 12 },
+      { wch: 46 }, { wch: 48 }, { wch: 42 }, { wch: 19 }, { wch: 19 }, { wch: 19 }
     ];
-
     const borderThin = {
       top: { style: "thin", color: { rgb: "CBD5E1" } },
       bottom: { style: "thin", color: { rgb: "CBD5E1" } },
       left: { style: "thin", color: { rgb: "CBD5E1" } },
       right: { style: "thin", color: { rgb: "CBD5E1" } }
     };
-
     const range = XLSX.utils.decode_range(ws["!ref"]);
     for (let R = range.s.r; R <= range.e.r; R++) {
       for (let C = range.s.c; C <= range.e.c; C++) {
         const ref = XLSX.utils.encode_cell({ r: R, c: C });
         if (!ws[ref]) continue;
-
-        // رأس الجدول: كحلي ملكي + خط أبيض عريض
         if (R === 0) {
           ws[ref].s = {
             font: { name: "Arial", sz: 11, bold: true, color: { rgb: "FFFFFF" } },
@@ -1251,116 +1398,38 @@
           };
           continue;
         }
-
         const val = String(ws[ref].v || "");
-        const zebraBg = R % 2 === 0 ? "F8FAFC" : "FFFFFF";
-        let bg = zebraBg;
-        let fg = "1E293B";
-        let isBold = false;
-
-        // عمود الحالة (index 2)
+        let bg = R % 2 === 0 ? "F8FAFC" : "FFFFFF", fg = "1E293B", isBold = false;
         if (C === 2) {
           isBold = true;
           if (val === "COMPLETED" || val === "APPROVED") { bg = "DCFCE7"; fg = "166534"; }
           else if (val === "REJECTED") { bg = "FEE2E2"; fg = "991B1B"; }
           else if (val === "PENDING_APPROVAL") { bg = "FEF3C7"; fg = "92400E"; }
           else if (val === "ACTIVE") { bg = "DBEAFE"; fg = "1E40AF"; }
-        }
-        // عمود معدات السلامة (index 5)
-        else if (C === 5) {
+        } else if (C === 5) {
           const trip = targetTrips[R - 1];
-          const hasMissing = trip && trip.missingSafety && trip.missingSafety.length > 0;
-          if (hasMissing || val.includes("ناقص") || val.includes("نقص") || val.includes("غير متوفر")) {
+          if ((trip && trip.missingSafety && trip.missingSafety.length) || val.includes("ناقص") || val.includes("نقص")) {
             bg = "FEE2E2"; fg = "991B1B"; isBold = true;
-          } else {
-            bg = "DCFCE7"; fg = "166534"; isBold = true;
-          }
-        }
-        // عمود البلاغات (index 6)
-        else if (C === 6 && val.trim() !== "") {
+          } else { bg = "DCFCE7"; fg = "166534"; isBold = true; }
+        } else if (C === 6 && val.trim() !== "") {
           bg = "FEF3C7"; fg = "92400E";
         }
-
         ws[ref].s = {
           font: { name: "Arial", sz: 10, bold: isBold, color: { rgb: fg } },
           fill: { fgColor: { rgb: bg } },
-          alignment: {
-            horizontal: (C === 4 || C === 5 || C === 6) ? "right" : "center",
-            vertical: "center",
-            wrapText: true
-          },
+          alignment: { horizontal: (C === 4 || C === 5 || C === 6) ? "right" : "center", vertical: "center", wrapText: true },
           border: borderThin
         };
       }
     }
-
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, "AlTasweeb_Trips");
-    const fileName = onlySelected ? "AlTasweeb_Selected_Report.xlsx" : "AlTasweeb_Full_Report.xlsx";
-    XLSX.writeFile(wb, fileName);
+    XLSX.writeFile(wb, onlySelected ? "AlTasweeb_Selected_Report.xlsx" : "AlTasweeb_Full_Report.xlsx");
   }
-
-  // ====== حفظ مسودة التيم ليدر تلقائياً (تشمل معدات كل سيارة) ======
-  function saveLeaderDraft() {
-    if (!currentUser || currentUser.role !== "LEADER") return;
-    const drivers = [];
-    document.querySelectorAll("#driversContainer .driver-box").forEach(box => {
-      const checkedIds = [];
-      box.querySelectorAll(".v-safety-check:checked").forEach(cb => {
-        checkedIds.push(cb.dataset.id);
-      });
-      drivers.push({
-        name: box.querySelector(".d-name").value,
-        plate: box.querySelector(".d-plate").value,
-        phone: box.querySelector(".d-phone").value,
-        from: box.querySelector(".d-from").value,
-        to: box.querySelector(".d-to").value,
-        checkedIds
-      });
-    });
-    localStorage.setItem(DRAFT_KEY, JSON.stringify({ drivers }));
-  }
-
-  function loadLeaderDraft() {
-    const raw = localStorage.getItem(DRAFT_KEY);
-    if (!raw) return;
-    try {
-      const draft = JSON.parse(raw);
-      if (Array.isArray(draft.drivers) && draft.drivers.length > 0) {
-        const container = document.getElementById("driversContainer");
-        container.innerHTML = "";
-        draft.drivers.forEach((d) => {
-          addDriverRow();
-          const box = container.lastElementChild;
-          box.querySelector(".d-name").value = d.name || "";
-          box.querySelector(".d-plate").value = d.plate || "";
-          box.querySelector(".d-phone").value = d.phone || "";
-          box.querySelector(".d-from").value = d.from || "";
-          box.querySelector(".d-to").value = d.to || "";
-          if (Array.isArray(d.checkedIds)) {
-            box.querySelectorAll(".v-safety-check").forEach(cb => {
-              cb.checked = d.checkedIds.includes(cb.dataset.id);
-            });
-            updateVehicleSafetyBadge(box);
-          }
-        });
-      }
-    } catch (e) {}
-  }
-
-  document.addEventListener("input", (e) => {
-    if (e.target.closest("#leaderNewTripCard")) saveLeaderDraft();
-  });
-  document.addEventListener("change", (e) => {
-    if (e.target.closest("#leaderNewTripCard")) saveLeaderDraft();
-  });
 
   window.onload = () => {
     const saved = localStorage.getItem("altasweeb_user");
-    if (saved) {
-      currentUser = JSON.parse(saved);
-      startApp();
-    }
+    if (saved) { currentUser = JSON.parse(saved); startApp(); }
   };
 </script>
 </body>
