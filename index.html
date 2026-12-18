@@ -587,7 +587,7 @@
         const img = new Image();
         img.onerror = () => reject(new Error("ملف الصورة غير صالح"));
         img.onload = () => {
-          const maxW = 1000;
+          const maxW = 800;
           const scale = img.width > maxW ? maxW / img.width : 1;
           const canvas = document.createElement("canvas");
           canvas.width = Math.round(img.width * scale);
@@ -605,7 +605,7 @@
           ctx.fillText(stamp, canvas.width - 12, canvas.height - Math.round(barH * 0.3));
 
           resolve({
-            base64: canvas.toDataURL("image/jpeg", 0.72),
+            base64: canvas.toDataURL("image/jpeg", 0.62),
             source: sourceLabel,
             isGallery,
             takenAt: formatEnDate(nowMs),
@@ -966,11 +966,11 @@
           if (photoList.length === 0 && !note) {
             throw new Error(`في المركبة [${plate || vId}] قسم "${sec.label}": يرجى التقاط صورة أو كتابة ملاحظة توضيحية (مثلاً: غير متوفر).`);
           }
-          const uploadedList = [];
-          for (let i = 0; i < photoList.length; i++) {
-            const up = await uploadPhotoIfPossible(photoList[i], `Trip_${plate || vId}_${sec.key}_${i + 1}_${Date.now()}.jpg`);
-            if (up) uploadedList.push(up);
-          }
+         const uploadedList = (await Promise.all(
+            photoList.map((p, i) =>
+              uploadPhotoIfPossible(p, `Trip_${plate || vId}_${sec.key}_${i + 1}_${Date.now()}.jpg`)
+            )
+          )).filter(Boolean);
           docs[sec.key] = { checked, note, photos: uploadedList, photo: uploadedList[0] || null };
         }
 
@@ -1103,11 +1103,11 @@
         const note = card.querySelector(".et-note").value.trim();
         const photoList = endTripDocsPhotos[sec.key] || [];
         if (photoList.length === 0 && !note) throw new Error(`قسم "${sec.label}": التقط صورة عودة أو اكتب ملاحظة.`);
-        const uploadedUrls = [];
-        for (let i = 0; i < photoList.length; i++) {
-          const up = await uploadPhotoIfPossible(photoList[i], `Return_${tripId}_${sec.key}_${i + 1}_${Date.now()}.jpg`);
-          if (up && up.url) uploadedUrls.push(up.url);
-        }
+       const uploadedUrls = (await Promise.all(
+          photoList.map((p, i) =>
+            uploadPhotoIfPossible(p, `Return_${tripId}_${sec.key}_${i + 1}_${Date.now()}.jpg`)
+          )
+        )).filter(up => up && up.url).map(up => up.url);
         summaryParts.push(`${sec.label}: ${note || "تم التصوير"} ${uploadedUrls.length ? `[${uploadedUrls.length} صور]` : ""}`);
       }
       await api({
