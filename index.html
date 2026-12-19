@@ -820,12 +820,46 @@
       return { ok: true };
     }
 
-    if (action === "deleteTrips") {
-      const ids = payload.tripIds || [];
-      const { error } = await sb.from("trips").delete().in("trip_id", ids);
-      if (error) return { ok: false, message: error.message };
-      return { ok: true, deleted: ids.length };
+   if (action === "deleteTrips") {
+  const ids = payload.tripIds || [];
+  if (!ids.length) return { ok: true, deleted: 0 };
+
+  // 1. جلب بيانات الرحلات قبل حذفها حتى نجمع كل مسارات الصور
+  const { data: rowsToDelete } = await sb
+    .from("trips")
+    .select("*")
+    .in("trip_id", ids);
+
+  if (rowsToDelete && rowsToDelete.length > 0) {
+    const paths = [];
+    const collectPaths = (val) => {
+      if (!val) return;
+      if (typeof val === "string") {
+        // إذا كان رابط كامل يحتوي على fleet-photos/
+        if (val.includes("fleet-photos/")) {
+          const clean = val.split("fleet-photos/")[1].split("?")[0];
+          if (clean) paths.push(decodeURIComponent(clean));
+        }
+      } else if (Array.isArray(val)) {
+        val.forEach(collectPaths);
+      } else if (typeof val === "object") {
+        Object.values(val).forEach(collectPaths);
+      }
+    };
+    rowsToDelete.forEach(collectPaths);
+
+    // 2. حذف الصور من مجلد fleet-photos نهائياً (على دفعات إذا كثيرة)
+    const uniquePaths = [...new Set(paths)];
+    if (uniquePaths.length > 0) {
+      await sb.storage.from("fleet-photos").remove(uniquePaths);
     }
+  }
+
+  // 3. حذف الرحلات نفسها من جدول trips
+  const { error } = await sb.from("trips").delete().in("trip_id", ids);
+  if (error) return { ok: false, message: error.message };
+  return { ok: true, deleted: ids.length };
+}
 
     if (action === "addLeader") {
       const { error } = await sb.from("leaders").insert([{
