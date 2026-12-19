@@ -674,9 +674,9 @@
     }
 
     if (action === "getDashboardData") {
-      if (payload.leaderId) {
-        const { data: chk } = await sb.from("leaders").select("id").eq("id", payload.leaderId).maybeSingle();
-        if (!chk) return { ok: false, forceLogout: true, message: "تم إيقاف حسابك أو حذفه من النظام" };
+      if (payload.leaderId && currentUser && currentUser.code) {
+        const { data: chkRes } = await sb.rpc("login_leader_by_code", { p_code: currentUser.code });
+        if (!chkRes || !chkRes.ok) return { ok: false, forceLogout: true, message: "تم إيقاف حسابك أو حذفه من النظام" };
       }
       const [leadersRes, tripsRes, notifsRes] = await Promise.all([
         sb.from("leaders").select("*").order("created_at", { ascending: false }),
