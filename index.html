@@ -668,10 +668,9 @@
     const action = payload.action;
 
     if (action === "loginLeader") {
-      const { data, error } = await sb.from("leaders").select("*").eq("code", payload.code).maybeSingle();
+      const { data, error } = await sb.rpc("login_leader_by_code", { p_code: payload.code });
       if (error) return { ok: false, message: error.message };
-      if (!data) return { ok: false, message: "الرمز غير صحيح" };
-      return { ok: true, leader: data };
+      return data || { ok: false, message: "الرمز غير صحيح" };
     }
 
     if (action === "getDashboardData") {
