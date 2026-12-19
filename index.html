@@ -6,6 +6,7 @@
   <title>شركة التصويب للحراسة والأمن | نظام إدارة الفرق والمركبات</title>
   <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
       --gold: #c9a227;
@@ -142,7 +143,6 @@
       .sub-driver-row { grid-template-columns: 1fr; }
     }
 
-    /* الأقسام الأربعة للسيارة (السنويات، السلاح، الصيانة، الموجز) */
     .docs-grid {
       display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
       gap: 10px; margin-top: 12px;
@@ -176,7 +176,6 @@
     }
     .photo-meta { font-size: 11px; line-height: 1.4; flex: 1; }
 
-    /* قائمة معدات السلامة المنسدلة لكل سيارة */
     .v-safety-wrap { margin-top: 12px; }
     .safety-toggle {
       width: 100%; text-align: right;
@@ -472,7 +471,10 @@
 <div id="toast" class="toast hidden"></div>
 
 <script>
-  const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzgFDqBk4QzsoiKrSZvQ-6IfDg4TgR4AT-Rkuho43sasGs6FYatS3L6G4vSsv6LGL7hZA/exec";
+  const SUPABASE_URL = "https://vodjprhjttemfiwnevwb.supabase.co";
+  const SUPABASE_KEY = "sb_publishable_e0Sz70WouGpdSMjER9ZhUw_GPQjwnVx";
+  const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  const STORAGE_BUCKET = "fleet-photos";
   const ADMIN_PASS = "9090";
 
   const DOC_SECTIONS = [
@@ -569,6 +571,194 @@
     } catch (e) {}
   }
 
+  function mapTripRow(r) {
+    return {
+      tripId: r.trip_id,
+      leaderId: r.leader_id,
+      leaderName: r.leader_name,
+      leaderPhone: r.leader_phone,
+      status: r.status,
+      drivers: r.drivers || [],
+      missingSafety: r.missing_safety || [],
+      safetySummary: r.safety_summary || "كاملة (34/34)",
+      changeLogs: r.change_logs || [],
+      createdAt: r.created_at,
+      startedAt: r.started_at,
+      endedAt: r.ended_at
+    };
+  }
+
+  function dataUrlToBlob(dataUrl) {
+    const arr = dataUrl.split(",");
+    const mime = arr[0].match(/:(.*?);/)[1];
+    const bstr = atob(arr[1]);
+    let n = bstr.length;
+    const u8arr = new Uint8Array(n);
+    while (n--) u8arr[n] = bstr.charCodeAt(n);
+    return new Blob([u8arr], { type: mime });
+  }
+
+  async function addNotification(title, message) {
+    await sb.from("notifications").insert([{ title, message }]);
+  }
+
+  // بديل api() يعمل مباشرة مع Supabase
+  async function api(payload) {
+    const action = payload.action;
+
+    if (action === "loginLeader") {
+      const { data, error } = await sb.from("leaders").select("*").eq("code", payload.code).maybeSingle();
+      if (error) return { ok: false, message: error.message };
+      if (!data) return { ok: false, message: "الرمز غير صحيح" };
+      return { ok: true, leader: data };
+    }
+
+    if (action === "getDashboardData") {
+      if (payload.leaderId) {
+        const { data: chk } = await sb.from("leaders").select("id").eq("id", payload.leaderId).maybeSingle();
+        if (!chk) return { ok: false, forceLogout: true, message: "تم إيقاف حسابك أو حذفه من النظام" };
+      }
+      const [leadersRes, tripsRes, notifsRes] = await Promise.all([
+        sb.from("leaders").select("*").order("created_at", { ascending: false }),
+        sb.from("trips").select("*").order("created_at", { ascending: false }),
+        sb.from("notifications").select("*").order("timestamp", { ascending: false }).limit(100)
+      ]);
+      return {
+        ok: true,
+        leaders: leadersRes.data || [],
+        trips: (tripsRes.data || []).map(mapTripRow),
+        notifications: notifsRes.data || []
+      };
+    }
+
+    if (action === "uploadPhoto") {
+      const blob = dataUrlToBlob(payload.base64);
+      const safeName = String(payload.fileName || ("img_" + Date.now() + ".jpg")).replace(/[^a-zA-Z0-9._-]/g, "_");
+      const path = `${new Date().toISOString().slice(0, 10)}/${safeName}`;
+      const { error } = await sb.storage.from(STORAGE_BUCKET).upload(path, blob, { contentType: "image/jpeg", upsert: true });
+      if (error) return { ok: false, message: error.message };
+      const { data: pub } = sb.storage.from(STORAGE_BUCKET).getPublicUrl(path);
+      return { ok: true, url: pub.publicUrl, viewUrl: pub.publicUrl, path };
+    }
+
+    if (action === "submitApproval") {
+      const tripId = "TR-" + String(Date.now()).slice(-6);
+      const missing = payload.missingSafety || [];
+      const safetySummary = missing.length === 0
+        ? "كاملة (34/34 بند)"
+        : `نقص (${missing.length}): ${missing.slice(0, 4).join("، ")}${missing.length > 4 ? " ..." : ""}`;
+      const { error } = await sb.from("trips").insert([{
+        trip_id: tripId,
+        leader_id: payload.leaderId,
+        leader_name: payload.leaderName,
+        leader_phone: payload.leaderPhone || "",
+        status: "PENDING_APPROVAL",
+        drivers: payload.drivers || [],
+        missing_safety: missing,
+        safety_summary: safetySummary,
+        change_logs: []
+      }]);
+      if (error) return { ok: false, message: error.message };
+      await addNotification("📤 طلب موافقة جديد", `التيم ليدر ${payload.leaderName} أرسل طلب انطلاق (${tripId}) بعدد ${(payload.drivers || []).length} مركبة.`);
+      return { ok: true, tripId };
+    }
+
+    if (action === "approveTrip") {
+      const { error } = await sb.from("trips").update({ status: "APPROVED" }).eq("trip_id", payload.tripId);
+      if (error) return { ok: false, message: error.message };
+      await addNotification("✅ موافقة على الانطلاق", `تمت الموافقة على الرحلة ${payload.tripId}.`);
+      return { ok: true };
+    }
+
+    if (action === "rejectTrip") {
+      const { data: t } = await sb.from("trips").select("change_logs").eq("trip_id", payload.tripId).single();
+      const logs = Array.isArray(t?.change_logs) ? t.change_logs : [];
+      logs.push({ reason: "رفض من المراقب", note: payload.reason || "بدون سبب", at: new Date().toISOString() });
+      const { error } = await sb.from("trips").update({ status: "REJECTED", ended_at: new Date().toISOString(), change_logs: logs }).eq("trip_id", payload.tripId);
+      if (error) return { ok: false, message: error.message };
+      await addNotification("❌ رفض رحلة", `تم رفض الرحلة ${payload.tripId}. السبب: ${payload.reason || "غير محدد"}`);
+      return { ok: true };
+    }
+
+    if (action === "startTrip") {
+      const { error } = await sb.from("trips").update({ status: "ACTIVE", started_at: new Date().toISOString() }).eq("trip_id", payload.tripId);
+      if (error) return { ok: false, message: error.message };
+      await addNotification("🚀 انطلاق قافلة", `بدأت الرحلة ${payload.tripId} وهي نشطة الآن.`);
+      return { ok: true };
+    }
+
+    if (action === "endTrip") {
+      const { data: t } = await sb.from("trips").select("change_logs").eq("trip_id", payload.tripId).single();
+      const logs = Array.isArray(t?.change_logs) ? t.change_logs : [];
+      if (payload.returnReport) {
+        logs.push({
+          reason: "🏁 تقرير العودة والإنهاء",
+          note: payload.returnReport.summary || "",
+          returnData: payload.returnReport,
+          at: new Date().toISOString()
+        });
+      } else {
+        logs.push({ reason: "إغلاق إداري", note: "تم الإغلاق من غرفة المراقبة", at: new Date().toISOString() });
+      }
+      const { error } = await sb.from("trips").update({
+        status: "COMPLETED",
+        ended_at: new Date().toISOString(),
+        change_logs: logs
+      }).eq("trip_id", payload.tripId);
+      if (error) return { ok: false, message: error.message };
+      await addNotification("🏁 إنهاء رحلة", `تم إنهاء وتوثيق الرحلة ${payload.tripId}.`);
+      return { ok: true };
+    }
+
+    if (action === "changeDriver") {
+      const { data: t } = await sb.from("trips").select("drivers, change_logs").eq("trip_id", payload.tripId).single();
+      const drivers = Array.isArray(t?.drivers) ? [...t.drivers] : [];
+      const logs = Array.isArray(t?.change_logs) ? [...t.change_logs] : [];
+      const idx = Number(payload.driverIndex);
+      if (drivers[idx]) {
+        if (payload.newName) drivers[idx].name = payload.newName;
+        if (payload.newPlate) drivers[idx].plate = payload.newPlate;
+        if (payload.newPhone) drivers[idx].phone = payload.newPhone;
+      }
+      logs.push({ reason: payload.reason || "تحديث", note: payload.note || "", at: new Date().toISOString() });
+      const { error } = await sb.from("trips").update({ drivers, change_logs: logs }).eq("trip_id", payload.tripId);
+      if (error) return { ok: false, message: error.message };
+      await addNotification(payload.reason || "🔄 تحديث ميداني", `رحلة ${payload.tripId}: ${payload.note || "تم تحديث بيانات السائق"}`);
+      return { ok: true };
+    }
+
+    if (action === "deleteTrips") {
+      const ids = payload.tripIds || [];
+      const { error } = await sb.from("trips").delete().in("trip_id", ids);
+      if (error) return { ok: false, message: error.message };
+      return { ok: true, deleted: ids.length };
+    }
+
+    if (action === "addLeader") {
+      const { error } = await sb.from("leaders").insert([{
+        name: payload.name,
+        code: payload.code,
+        phone: payload.phone || ""
+      }]);
+      if (error) return { ok: false, message: error.message };
+      return { ok: true };
+    }
+
+    if (action === "deleteLeader") {
+      const { error } = await sb.from("leaders").delete().eq("id", payload.id);
+      if (error) return { ok: false, message: error.message };
+      return { ok: true };
+    }
+
+    if (action === "clearNotifications") {
+      const { error } = await sb.from("notifications").delete().neq("title", "__keep__");
+      if (error) return { ok: false, message: error.message };
+      return { ok: true };
+    }
+
+    return { ok: false, message: "إجراء غير معروف" };
+  }
+
   function processImageFile(file, labelText) {
     return new Promise((resolve, reject) => {
       const nowMs = Date.now();
@@ -660,9 +850,7 @@
 
   function deletePhotoItem(key, idx, previewId, isEnd) {
     const store = isEnd ? endTripDocsPhotos : vehicleDocsPhotos;
-    if (Array.isArray(store[key])) {
-      store[key].splice(idx, 1);
-    }
+    if (Array.isArray(store[key])) store[key].splice(idx, 1);
     renderPhotosPreview(key, previewId, isEnd);
   }
 
@@ -672,9 +860,8 @@
       const res = await api({
         action: "uploadPhoto",
         base64: photoObj.base64,
-        fileName,
-        folderName: "AlTasweeb_Fleet_Photos"
-      }, 0);
+        fileName
+      });
       if (res && res.ok && res.url) {
         return { url: res.url, viewUrl: res.viewUrl || res.url, source: photoObj.source, isGallery: photoObj.isGallery, takenAt: photoObj.takenAt };
       }
@@ -689,8 +876,7 @@
     return [];
   }
 
-  // استخراج روابط صور العودة إن وجدت داخل نص ملاحظة العودة أو داخل reason
- function parseReturnSectionFromLogs(trip) {
+  function parseReturnSectionFromLogs(trip) {
     const returnLogs = (trip.changeLogs || []).filter(c =>
       c.returnData || String(c.reason || "").includes("العودة") || String(c.reason || "").includes("الإنهاء")
     );
@@ -701,40 +887,8 @@
         structured = returnLogs[i].returnData;
         break;
       }
-      const raw = String(returnLogs[i].note || returnLogs[i].reason || "");
-      const markerIdx = raw.indexOf("__RETURN_JSON__:");
-      if (markerIdx !== -1) {
-        try {
-          structured = JSON.parse(raw.slice(markerIdx + "__RETURN_JSON__:".length));
-          break;
-        } catch (e) {}
-      }
     }
     return { logs: returnLogs, structured };
-  }
-  async function api(payload, retries = 1) {
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 18000);
-    try {
-      const urlWithBust = SCRIPT_URL + (SCRIPT_URL.includes("?") ? "&" : "?") + "_t=" + Date.now();
-      const res = await fetch(urlWithBust, {
-        method: "POST",
-        headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify(payload),
-        cache: "no-store",
-        redirect: "follow",
-        signal: controller.signal
-      });
-      clearTimeout(timeoutId);
-      return JSON.parse(await res.text());
-    } catch (err) {
-      clearTimeout(timeoutId);
-      if (retries > 0) {
-        await new Promise(r => setTimeout(r, 800));
-        return api(payload, retries - 1);
-      }
-      throw new Error(err.name === "AbortError" ? "انتهت مهلة الاتصال بالسيرفر" : err.message);
-    }
   }
 
   async function handleLogin() {
@@ -783,7 +937,7 @@
     }
     refreshData(true);
     clearInterval(pollTimer);
-    pollTimer = setInterval(() => refreshData(false), 8000);
+    pollTimer = setInterval(() => refreshData(false), 6000);
   }
 
   async function manualRefresh(btn) {
@@ -808,7 +962,7 @@
     try {
       const payload = { action: "getDashboardData" };
       if (currentUser.role === "LEADER") payload.leaderId = currentUser.id;
-      const res = await api(payload, 0);
+      const res = await api(payload);
       if (res.forceLogout) return logout(res.message);
       if (!res.ok) return;
       cachedData = res;
@@ -1015,8 +1169,7 @@
         leaderPhone: currentUser.phone,
         drivers,
         missingSafety: Array.from(globalMissingSet)
-      }, 2);
-      if (res.forceLogout) return logout(res.message);
+      });
       if (res.ok) {
         alert("✅ تم إرسال طلب التحقق والموافقة لغرفة المراقبة بنجاح!\nرقم الرحلة: " + res.tripId);
         document.getElementById("driversContainer").innerHTML = "";
@@ -1077,13 +1230,11 @@
   async function doStartTrip(tripId) {
     isBusyAction = true;
     try {
-      const res = await api({ action: "startTrip", tripId, leaderId: currentUser.id });
-      if (res.forceLogout) return logout(res.message);
+      await api({ action: "startTrip", tripId, leaderId: currentUser.id });
       await refreshData(true);
     } finally { isBusyAction = false; }
   }
 
-  // استمارة العودة قبل الإنهاء (دعم أكثر من صورة لكل قسم + حفظ الروابط الكاملة)
   function openEndTripModal(tripId) {
     endTripDocsPhotos = {};
     document.getElementById("etTripId").value = tripId;
@@ -1131,7 +1282,7 @@
         returnDocs[sec.key] = { note, photos: uploadedList };
         summaryParts.push(`${sec.label}: ${note || "تم التصوير"} ${uploadedList.length ? `[${uploadedList.length} صور]` : ""}`);
       }
-   const returnReport = {
+      const returnReport = {
         confirmedDrivers: true,
         submittedAt: new Date().toISOString(),
         summary: summaryParts.join(" | "),
@@ -1345,7 +1496,6 @@
     updateSelectedCountLabel();
   }
 
-  // ===== طباعة / حفظ تقرير PDF (الانطلاق / العودة والإنهاء / التقرير الشامل) =====
   function printTripPDF(tripId, mode = "both") {
     const t = cachedData.trips.find(x => x.tripId === tripId);
     if (!t) return;
@@ -1355,7 +1505,6 @@
                     : mode === "return"    ? "تقرير العودة والإنهاء (ما بعد المهمة / Post-Trip)"
                     : "التقرير الشامل (الانطلاق + العودة والإنهاء)";
 
-    // 1. قسم الانطلاق
     let departureHtml = "";
     if (mode === "departure" || mode === "both") {
       const photosBlocks = [];
@@ -1394,7 +1543,6 @@
       `;
     }
 
-    // 2. قسم العودة والإنهاء
     let returnHtml = "";
     if (mode === "return" || mode === "both") {
       const { logs: returnLogs, structured } = parseReturnSectionFromLogs(t);
@@ -1431,7 +1579,7 @@
         }
       }
 
-      const cleanTextLogs = returnLogs.map(r => String((r.note || "") + " " + (r.reason || "")).split("__RETURN_JSON__:")[0].trim()).join("<br>");
+      const cleanTextLogs = returnLogs.map(r => String((r.note || "") + " " + (r.reason || "")).trim()).join("<br>");
 
       returnHtml = `
         <h3 style="background:#fef2f2;padding:8px 12px;border-right:4px solid #dc2626;margin-top:20px;">🏁 ثانياً: تقرير العودة والإنهاء (Post-Trip)</h3>
@@ -1472,7 +1620,8 @@
     if (!name || !code) return alert("اكتب الاسم والرمز");
     isBusyAction = true;
     try {
-      await api({ action: "addLeader", name, code, phone });
+      const res = await api({ action: "addLeader", name, code, phone });
+      if (!res.ok) return alert("تعذرت الإضافة: " + res.message);
       document.getElementById("newLeaderName").value = "";
       document.getElementById("newLeaderCode").value = "";
       document.getElementById("newLeaderPhone").value = "";
@@ -1503,7 +1652,7 @@
       t.tripId, t.leaderName, t.status, t.drivers.length,
       t.drivers.map(d => `${d.name} [${d.plate}] (${d.from} -> ${d.to})`).join(" | "),
       t.safetySummary || "كاملة",
-      (t.changeLogs || []).map(c => `${String(c.reason || "").split("__RETURN_JSON__:")[0]} ${String(c.note || "").split("__RETURN_JSON__:")[0]}`.trim()).join(" | "),
+      (t.changeLogs || []).map(c => `${c.reason || ""} ${c.note || ""}`.trim()).join(" | "),
       formatEnDate(t.createdAt), formatEnDate(t.startedAt), formatEnDate(t.endedAt)
     ]);
 
