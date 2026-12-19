@@ -90,6 +90,7 @@
     .btn-outline { background: #fff; border: 1.5px solid var(--gold); color: var(--gold-dark); }
     .btn-outline:hover:not(:disabled) { background: var(--gold-soft); }
     .btn-sm { padding: 6px 11px; font-size: 12.5px; border-radius: 8px; }
+    .btn-xs { padding: 4px 8px; font-size: 11.5px; border-radius: 7px; }
 
     .spin { display: inline-block; animation: spinAnim .8s linear infinite; }
     @keyframes spinAnim { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
@@ -224,7 +225,7 @@
     }
     .notif-item { padding: 12px 14px; border-right: 4px solid var(--gold); background: #f8fafc; border-radius: 10px; margin-bottom: 10px; font-size: 13.5px; border: 1px solid var(--border); border-right-width: 4px; }
     .toolbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
-    .btn-group { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .btn-group { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
     .en-date { direction: ltr; unicode-bidi: embed; font-variant-numeric: tabular-nums; font-weight: 600; color: #334155; }
     .toast {
       position: fixed; bottom: 20px; left: 20px; z-index: 1200;
@@ -602,7 +603,6 @@
     await sb.from("notifications").insert([{ title, message }]);
   }
 
-  // بديل api() يعمل مباشرة مع Supabase
   async function api(payload) {
     const action = payload.action;
 
@@ -759,6 +759,7 @@
     return { ok: false, message: "إجراء غير معروف" };
   }
 
+  // ضغط أسرع للصور مع الحفاظ على وضوحها للتقارير
   function processImageFile(file, labelText) {
     return new Promise((resolve, reject) => {
       const nowMs = Date.now();
@@ -775,7 +776,7 @@
         const img = new Image();
         img.onerror = () => reject(new Error("ملف الصورة غير صالح"));
         img.onload = () => {
-          const maxW = 800;
+          const maxW = 640;
           const scale = img.width > maxW ? maxW / img.width : 1;
           const canvas = document.createElement("canvas");
           canvas.width = Math.round(img.width * scale);
@@ -783,17 +784,17 @@
           const ctx = canvas.getContext("2d");
           ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
 
-          const barH = Math.max(30, Math.round(canvas.height * 0.065));
+          const barH = Math.max(26, Math.round(canvas.height * 0.065));
           ctx.fillStyle = isGallery ? "rgba(180, 83, 9, 0.85)" : "rgba(15, 23, 42, 0.82)";
           ctx.fillRect(0, canvas.height - barH, canvas.width, barH);
           ctx.fillStyle = "#ffffff";
-          ctx.font = `bold ${Math.max(13, Math.round(barH * 0.48))}px Arial`;
+          ctx.font = `bold ${Math.max(12, Math.round(barH * 0.48))}px Arial`;
           ctx.textAlign = "right";
           const stamp = `${labelText ? labelText + " | " : ""}${formatEnDate(nowMs)} ${isGallery ? "(GALLERY: " + fileDateStr + ")" : "(LIVE)"}`;
-          ctx.fillText(stamp, canvas.width - 12, canvas.height - Math.round(barH * 0.3));
+          ctx.fillText(stamp, canvas.width - 10, canvas.height - Math.round(barH * 0.3));
 
           resolve({
-            base64: canvas.toDataURL("image/jpeg", 0.62),
+            base64: canvas.toDataURL("image/jpeg", 0.5),
             source: sourceLabel,
             isGallery,
             takenAt: formatEnDate(nowMs),
@@ -955,7 +956,7 @@
 
   async function refreshData(force = false) {
     if (!currentUser) return;
-    if (!force && (isFetching || isBusyAction)) return;
+    if (!force && (isFetching || isBusyAction || document.activeElement?.tagName === "SELECT")) return;
     isFetching = true;
     const statusEl = document.getElementById("leaderSyncStatus");
     const adminBadge = document.getElementById("adminSyncBadge");
@@ -1101,6 +1102,7 @@
     badge.className = "v-safety-badge badge " + (checked === all ? "b-approved" : "b-pending");
   }
 
+  // رفع متوازي بالكامل لكل صور كل المركبات والأقسام دفعة وحدة
   async function submitForApproval() {
     const btn = document.getElementById("submitApprovalBtn");
     const boxes = Array.from(document.querySelectorAll("#driversContainer .driver-box"));
@@ -1108,12 +1110,13 @@
 
     const origText = btn.textContent;
     btn.disabled = true;
-    btn.textContent = "⏳ جاري رفع الصور وإرسال الطلب...";
+    btn.textContent = "⏳ جاري رفع كل الصور دفعة وحدة وإرسال الطلب...";
     isBusyAction = true;
 
     try {
-      const drivers = [];
       const globalMissingSet = new Set();
+      const driverEntries = [];
+      const uploadTasks = [];
 
       for (const box of boxes) {
         const vId = box.dataset.vid;
@@ -1139,12 +1142,13 @@
           if (photoList.length === 0 && !note) {
             throw new Error(`في المركبة [${plate || vId}] قسم "${sec.label}": يرجى التقاط صورة أو كتابة ملاحظة توضيحية (مثلاً: غير متوفر).`);
           }
-          const uploadedList = (await Promise.all(
-            photoList.map((p, i) =>
+          docs[sec.key] = { checked, note, photos: [], photo: null };
+          photoList.forEach((p, i) => {
+            uploadTasks.push(
               uploadPhotoIfPossible(p, `Trip_${plate || vId}_${sec.key}_${i + 1}_${Date.now()}.jpg`)
-            )
-          )).filter(Boolean);
-          docs[sec.key] = { checked, note, photos: uploadedList, photo: uploadedList[0] || null };
+                .then(res => { if (res) docs[sec.key].photos.push(res); })
+            );
+          });
         }
 
         const missingSafety = [];
@@ -1157,17 +1161,25 @@
 
         const primaryName = subDrivers.map(s => s.name).filter(Boolean).join(" / ");
         const primaryPhone = subDrivers.map(s => s.phone).filter(Boolean).join(" / ");
-        drivers.push({ name: primaryName, phone: primaryPhone, subDrivers, plate, from, to, missingSafety, docs });
+        driverEntries.push({ name: primaryName, phone: primaryPhone, subDrivers, plate, from, to, missingSafety, docs });
       }
 
-      if (drivers.length === 0) throw new Error("أضف بيانات مركبة أو سائق واحد على الأقل!");
+      if (driverEntries.length === 0) throw new Error("أضف بيانات مركبة أو سائق واحد على الأقل!");
+
+      // تنفيذ كل عمليات الرفع بنفس الوقت
+      await Promise.all(uploadTasks);
+      driverEntries.forEach(d => {
+        DOC_SECTIONS.forEach(sec => {
+          d.docs[sec.key].photo = d.docs[sec.key].photos[0] || null;
+        });
+      });
 
       const res = await api({
         action: "submitApproval",
         leaderId: currentUser.id,
         leaderName: currentUser.name,
         leaderPhone: currentUser.phone,
-        drivers,
+        drivers: driverEntries,
         missingSafety: Array.from(globalMissingSet)
       });
       if (res.ok) {
@@ -1258,30 +1270,39 @@
   }
   function closeEndTripModal() { document.getElementById("endTripModal").classList.add("hidden"); }
 
+  // رفع متوازي بالكامل لكل صور العودة دفعة وحدة
   async function submitEndTripWithDocs() {
     const tripId = document.getElementById("etTripId").value;
     const confirmed = document.getElementById("etDriversConfirm").checked;
     if (!confirmed) return alert("يرجى تأكيد عودة السواق أولاً!");
 
     const btn = document.getElementById("confirmEndTripBtn");
-    btn.disabled = true; btn.textContent = "⏳ جاري رفع صور العودة وإنهاء الرحلة...";
+    btn.disabled = true; btn.textContent = "⏳ جاري رفع كل صور العودة وإنهاء الرحلة...";
     isBusyAction = true;
     try {
       const returnDocs = {};
-      const summaryParts = [];
+      const uploadTasks = [];
+
       for (const sec of DOC_SECTIONS) {
         const card = document.querySelector(`#endTripDocsContainer .doc-card[data-etkey="${sec.key}"]`);
         const note = card.querySelector(".et-note").value.trim();
         const photoList = endTripDocsPhotos[sec.key] || [];
         if (photoList.length === 0 && !note) throw new Error(`قسم "${sec.label}": التقط صورة عودة أو اكتب ملاحظة.`);
-        const uploadedList = (await Promise.all(
-          photoList.map((p, i) =>
+        returnDocs[sec.key] = { note, photos: [] };
+        photoList.forEach((p, i) => {
+          uploadTasks.push(
             uploadPhotoIfPossible(p, `Return_${tripId}_${sec.key}_${i + 1}_${Date.now()}.jpg`)
-          )
-        )).filter(Boolean);
-        returnDocs[sec.key] = { note, photos: uploadedList };
-        summaryParts.push(`${sec.label}: ${note || "تم التصوير"} ${uploadedList.length ? `[${uploadedList.length} صور]` : ""}`);
+              .then(res => { if (res) returnDocs[sec.key].photos.push(res); })
+          );
+        });
       }
+
+      await Promise.all(uploadTasks);
+      const summaryParts = DOC_SECTIONS.map(sec => {
+        const d = returnDocs[sec.key];
+        return `${sec.label}: ${d.note || "تم التصوير"} ${d.photos.length ? `[${d.photos.length} صور]` : ""}`;
+      });
+
       const returnReport = {
         confirmedDrivers: true,
         submittedAt: new Date().toISOString(),
@@ -1436,17 +1457,14 @@
             ${t.drivers.map(d => `• <b>${d.name}</b> [${d.plate}] | ${d.from} ← ${d.to} (${d.phone})`).join("<br>")}
           </div>
           ${renderAdminPhotosHtml(t)}
-          <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          <div style="margin-top:12px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
             ${t.status === "PENDING_APPROVAL" ? `
-              <button class="btn btn-green btn-sm" onclick="api({action:'approveTrip',tripId:'${t.tripId}'}).then(()=>refreshData(true))">✅ موافقة على الانطلاق</button>
+              <button class="btn btn-green btn-sm" onclick="api({action:'approveTrip',tripId:'${t.tripId}'}).then(()=>refreshData(true))">✅ موافقة</button>
               <button class="btn btn-red btn-sm" onclick="let r=prompt('سبب الرفض:');if(r!==null)api({action:'rejectTrip',tripId:'${t.tripId}',reason:r}).then(()=>refreshData(true))">❌ رفض</button>
             ` : ""}
-            <select class="btn btn-outline btn-sm" style="width:auto;padding:5px 8px;" onchange="if(this.value){printTripPDF('${t.tripId}', this.value); this.value='';}">
-              <option value="">🖨️ طباعة / PDF...</option>
-              <option value="departure">🚗 تقرير الانطلاق فقط (Pre-Trip)</option>
-              <option value="return">🏁 تقرير العودة والإنهاء فقط (Post-Trip)</option>
-              <option value="both">📑 التقرير الشامل (الانطلاق + العودة)</option>
-            </select>
+            <button type="button" class="btn btn-outline btn-xs" onclick="printTripPDF('${t.tripId}','departure')">🚗 PDF انطلاق</button>
+            <button type="button" class="btn btn-outline btn-xs" onclick="printTripPDF('${t.tripId}','return')">🏁 PDF عودة</button>
+            <button type="button" class="btn btn-navy btn-xs" onclick="printTripPDF('${t.tripId}','both')">📑 PDF شامل</button>
             <button class="btn btn-outline btn-sm" onclick="adminCloseTrip('${t.tripId}')">🏁 إغلاق إداري</button>
           </div>
         </div>
@@ -1484,12 +1502,11 @@
           <td><span class="badge ${t.status === 'COMPLETED' ? 'b-approved' : 'b-rejected'}">${t.status}</span></td>
           <td class="en-date" style="white-space:nowrap;">${formatEnDate(t.createdAt)}</td>
           <td>
-            <select class="btn btn-outline btn-sm" style="width:auto;padding:4px 6px;" onchange="if(this.value){printTripPDF('${t.tripId}', this.value); this.value='';}">
-              <option value="">🖨️ PDF...</option>
-              <option value="departure">تقرير الانطلاق</option>
-              <option value="return">تقرير العودة والإنهاء</option>
-              <option value="both">التقرير الشامل</option>
-            </select>
+            <div class="btn-group" style="flex-wrap:nowrap;">
+              <button type="button" class="btn btn-outline btn-xs" title="تقرير الانطلاق" onclick="printTripPDF('${t.tripId}','departure')">🚗 انطلاق</button>
+              <button type="button" class="btn btn-outline btn-xs" title="تقرير العودة" onclick="printTripPDF('${t.tripId}','return')">🏁 عودة</button>
+              <button type="button" class="btn btn-navy btn-xs" title="التقرير الشامل" onclick="printTripPDF('${t.tripId}','both')">📑 شامل</button>
+            </div>
           </td>
         </tr>
       `).join("");
@@ -1500,6 +1517,7 @@
     const t = cachedData.trips.find(x => x.tripId === tripId);
     if (!t) return;
     const win = window.open("", "_blank");
+    if (!win) { alert("المتصفح حظر النافذة المنبثقة! اسمح بالنوافذ المنبثقة (Pop-ups) لهذا الموقع."); return; }
 
     const modeTitle = mode === "departure" ? "تقرير الانطلاق (ما قبل المهمة / Pre-Trip)"
                     : mode === "return"    ? "تقرير العودة والإنهاء (ما بعد المهمة / Post-Trip)"
