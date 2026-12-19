@@ -239,6 +239,9 @@
       border: 1px solid var(--border); border-radius: 9px; padding: 5px 8px; font-size: 11.5px;
     }
     .admin-photo-chip img { width: 42px; height: 42px; object-fit: cover; border-radius: 6px; cursor: pointer; }
+    .login-tabs { display: flex; gap: 6px; margin-bottom: 16px; background: #f1f5f9; padding: 5px; border-radius: 12px; }
+    .login-tab { flex: 1; padding: 8px; border: none; border-radius: 9px; background: transparent; font-weight: 700; cursor: pointer; color: #475569; }
+    .login-tab.active { background: var(--navy); color: #fff; }
   </style>
 </head>
 <body>
@@ -248,18 +251,37 @@
     <h1>🛡️ شركة التصويب للحراسة والأمن</h1>
     <small>AL-TASWEEB CO. | بوابة إدارة الفرق والمركبات الميدانية</small>
   </div>
-  <button id="logoutBtn" class="btn btn-red btn-sm hidden" onclick="logout()">🚪 تسجيل خروج</button>
+  <div class="btn-group">
+    <button id="changePassHeaderBtn" class="btn btn-outline btn-sm hidden" onclick="openChangePassModal()">🔑 تغيير كلمة المرور</button>
+    <button id="logoutBtn" class="btn btn-red btn-sm hidden" onclick="logout()">🚪 تسجيل خروج</button>
+  </div>
 </header>
 
 <div class="container">
 
-  <!-- 1. شاشة تسجيل الدخول -->
+  <!-- 1. شاشة تسجيل الدخول الآمنة -->
   <div id="loginView" class="card" style="max-width:440px;margin:48px auto;text-align:center;border-top:5px solid var(--gold);">
     <div style="font-size:48px;margin-bottom:8px;">🛡️</div>
-    <h2 style="color:var(--navy);margin:0 0 6px;">تسجيل الدخول للنظام</h2>
-    <p style="font-size:13.5px;color:#64748b;margin-bottom:18px;">أدخل الرمز الخاص بك (تيم ليدر أو مراقب Watchkeeper)</p>
-    <input id="loginCode" type="password" placeholder="أدخل الرمز السري..." style="text-align:center;font-size:18px;letter-spacing:3px;margin-bottom:14px;" onkeydown="if(event.key==='Enter')handleLogin()" />
-    <button id="loginBtn" class="btn btn-gold" style="width:100%;font-size:16px;" onclick="handleLogin()">🔑 دخول</button>
+    <h2 style="color:var(--navy);margin:0 0 6px;">تسجيل الدخول الآمن</h2>
+    <div class="login-tabs">
+      <button type="button" id="ltAdmin" class="login-tab active" onclick="setLoginMode('admin')">🖥️ مراقب (Watchkeeper)</button>
+      <button type="button" id="ltLeader" class="login-tab" onclick="setLoginMode('leader')">🚙 تيم ليدر</button>
+    </div>
+
+    <!-- دخول الأدمن (Supabase Auth) -->
+    <div id="adminLoginFields">
+      <p style="font-size:12.5px;color:#64748b;margin:0 0 12px;">أدخل البريد الإلكتروني وكلمة المرور الخاصة بغرفة المراقبة</p>
+      <input id="adminEmail" type="email" value="admin@altasweeb.com" placeholder="البريد الإلكتروني..." style="text-align:center;margin-bottom:10px;direction:ltr;" />
+      <input id="adminPassword" type="password" placeholder="كلمة المرور..." style="text-align:center;margin-bottom:14px;" onkeydown="if(event.key==='Enter')handleLogin()" />
+    </div>
+
+    <!-- دخول التيم ليدر -->
+    <div id="leaderLoginFields" class="hidden">
+      <p style="font-size:12.5px;color:#64748b;margin:0 0 12px;">أدخل الرمز السري الخاص بك (من غرفة المراقبة)</p>
+      <input id="loginCode" type="password" placeholder="أدخل الرمز السري..." style="text-align:center;font-size:18px;letter-spacing:3px;margin-bottom:14px;" onkeydown="if(event.key==='Enter')handleLogin()" />
+    </div>
+
+    <button id="loginBtn" class="btn btn-gold" style="width:100%;font-size:16px;" onclick="handleLogin()">🔑 دخول آمن</button>
     <p id="loginMsg" style="color:var(--red);font-size:13px;margin-top:12px;min-height:18px;"></p>
   </div>
 
@@ -393,6 +415,20 @@
 
 </div>
 
+<!-- نافذة تغيير كلمة مرور الأدمن -->
+<div id="changePassModal" class="modal-bg hidden">
+  <div class="modal">
+    <h3 style="margin-top:0;color:var(--navy);">🔑 تغيير كلمة مرور غرفة المراقبة (Admin)</h3>
+    <p style="font-size:12.5px;color:#64748b;margin-top:-6px;">أدخل كلمة المرور الجديدة (6 أحرف أو أرقام على الأقل).</p>
+    <input id="newAdminPass1" type="password" placeholder="كلمة المرور الجديدة" style="margin-bottom:10px;" />
+    <input id="newAdminPass2" type="password" placeholder="تأكيد كلمة المرور الجديدة" style="margin-bottom:14px;" />
+    <div style="display:flex;gap:8px;justify-content:flex-end;">
+      <button class="btn btn-outline" onclick="closeChangePassModal()">إلغاء</button>
+      <button id="saveNewPassBtn" class="btn btn-gold" onclick="confirmChangeAdminPass()">💾 حفظ كلمة المرور</button>
+    </div>
+  </div>
+</div>
+
 <!-- نافذة تبديل السائق / المركبة أثناء الواجب -->
 <div id="changeDriverModal" class="modal-bg hidden">
   <div class="modal">
@@ -476,7 +512,6 @@
   const SUPABASE_KEY = "sb_publishable_e0Sz70WouGpdSMjER9ZhUw_GPQjwnVx";
   const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
   const STORAGE_BUCKET = "fleet-photos";
-  const ADMIN_PASS = "9090";
 
   const DOC_SECTIONS = [
     { key: "regPermit", label: "السنويات والتصاريح الأمنية", icon: "🪪", placeholder: "ملاحظة (مثلاً: التصريح قيد التجديد / منتهي)..." },
@@ -523,6 +558,7 @@
   ];
 
   let currentUser = null;
+  let loginMode = "admin";
   let lastNotifCount = 0;
   let cachedData = { leaders: [], trips: [], notifications: [] };
   let pollTimer = null;
@@ -530,10 +566,20 @@
   let isBusyAction = false;
   let selectedTripIds = new Set();
   let toastTimer = null;
+  let signedUrlCache = new Map();
 
   let vehicleDocsPhotos = {};
   let endTripDocsPhotos = {};
   let vehicleCounter = 0;
+
+  function setLoginMode(mode) {
+    loginMode = mode;
+    document.getElementById("ltAdmin").classList.toggle("active", mode === "admin");
+    document.getElementById("ltLeader").classList.toggle("active", mode === "leader");
+    document.getElementById("adminLoginFields").classList.toggle("hidden", mode !== "admin");
+    document.getElementById("leaderLoginFields").classList.toggle("hidden", mode !== "leader");
+    document.getElementById("loginMsg").textContent = "";
+  }
 
   function formatEnDate(val) {
     if (!val) return "";
@@ -570,6 +616,21 @@
         osc.start(now + p.s); osc.stop(now + p.s + 0.4);
       });
     } catch (e) {}
+  }
+
+  // استخراج رابط آمن مؤقت (Signed URL) للصور الخاصة في fleet-photos
+  async function resolvePhotoUrl(photoObj) {
+    if (!photoObj) return "";
+    if (photoObj.path) {
+      const cached = signedUrlCache.get(photoObj.path);
+      if (cached && cached.exp > Date.now()) return cached.url;
+      const { data, error } = await sb.storage.from(STORAGE_BUCKET).createSignedUrl(photoObj.path, 3600);
+      if (!error && data?.signedUrl) {
+        signedUrlCache.set(photoObj.path, { url: data.signedUrl, exp: Date.now() + 3000 * 1000 });
+        return data.signedUrl;
+      }
+    }
+    return photoObj.url || "";
   }
 
   function mapTripRow(r) {
@@ -623,10 +684,43 @@
         sb.from("trips").select("*").order("created_at", { ascending: false }),
         sb.from("notifications").select("*").order("timestamp", { ascending: false }).limit(100)
       ]);
+      const trips = (tripsRes.data || []).map(mapTripRow);
+      // تجهيز الروابط المؤقتة (Signed URLs) للصور الخاصة
+      const signTasks = [];
+      trips.forEach(t => {
+        (t.drivers || []).forEach(d => {
+          if (!d.docs) return;
+          DOC_SECTIONS.forEach(sec => {
+            const entry = d.docs[sec.key];
+            if (!entry) return;
+            const list = extractEntryPhotos(entry);
+            list.forEach(p => {
+              if (p.path) {
+                signTasks.push(resolvePhotoUrl(p).then(u => { if (u) p.url = u; }));
+              }
+            });
+          });
+        });
+        (t.changeLogs || []).forEach(c => {
+          if (c.returnData && c.returnData.docs) {
+            DOC_SECTIONS.forEach(sec => {
+              const entry = c.returnData.docs[sec.key];
+              if (!entry) return;
+              extractEntryPhotos(entry).forEach(p => {
+                if (p.path) {
+                  signTasks.push(resolvePhotoUrl(p).then(u => { if (u) p.url = u; }));
+                }
+              });
+            });
+          }
+        });
+      });
+      await Promise.all(signTasks);
+
       return {
         ok: true,
         leaders: leadersRes.data || [],
-        trips: (tripsRes.data || []).map(mapTripRow),
+        trips,
         notifications: notifsRes.data || []
       };
     }
@@ -637,8 +731,8 @@
       const path = `${new Date().toISOString().slice(0, 10)}/${safeName}`;
       const { error } = await sb.storage.from(STORAGE_BUCKET).upload(path, blob, { contentType: "image/jpeg", upsert: true });
       if (error) return { ok: false, message: error.message };
-      const { data: pub } = sb.storage.from(STORAGE_BUCKET).getPublicUrl(path);
-      return { ok: true, url: pub.publicUrl, viewUrl: pub.publicUrl, path };
+      const { data: signed } = await sb.storage.from(STORAGE_BUCKET).createSignedUrl(path, 3600);
+      return { ok: true, url: signed?.signedUrl || "", viewUrl: signed?.signedUrl || "", path };
     }
 
     if (action === "submitApproval") {
@@ -759,7 +853,6 @@
     return { ok: false, message: "إجراء غير معروف" };
   }
 
-  // ضغط أسرع للصور مع الحفاظ على وضوحها للتقارير
   function processImageFile(file, labelText) {
     return new Promise((resolve, reject) => {
       const nowMs = Date.now();
@@ -863,8 +956,8 @@
         base64: photoObj.base64,
         fileName
       });
-      if (res && res.ok && res.url) {
-        return { url: res.url, viewUrl: res.viewUrl || res.url, source: photoObj.source, isGallery: photoObj.isGallery, takenAt: photoObj.takenAt };
+      if (res && res.ok && res.path) {
+        return { path: res.path, url: res.url, viewUrl: res.viewUrl || res.url, source: photoObj.source, isGallery: photoObj.isGallery, takenAt: photoObj.takenAt };
       }
     } catch (e) {}
     return { url: photoObj.base64, viewUrl: photoObj.base64, source: photoObj.source, isGallery: photoObj.isGallery, takenAt: photoObj.takenAt };
@@ -873,7 +966,7 @@
   function extractEntryPhotos(entry) {
     if (!entry) return [];
     if (Array.isArray(entry.photos) && entry.photos.length > 0) return entry.photos;
-    if (entry.photo && entry.photo.url) return [entry.photo];
+    if (entry.photo && (entry.photo.url || entry.photo.path)) return [entry.photo];
     return [];
   }
 
@@ -893,35 +986,73 @@
   }
 
   async function handleLogin() {
-    const code = document.getElementById("loginCode").value.trim();
     const msg = document.getElementById("loginMsg");
     const btn = document.getElementById("loginBtn");
-    msg.textContent = "جاري التحقق...";
-    if (!code) { msg.textContent = "أدخل الرمز أولاً"; return; }
-    if (code === ADMIN_PASS) {
-      currentUser = { role: "ADMIN", name: "غرفة المراقبة" };
-      localStorage.setItem("altasweeb_user", JSON.stringify(currentUser));
-      startApp(); return;
-    }
+    msg.textContent = "جاري التحقق الآمن...";
     btn.disabled = true;
+
     try {
-      const res = await api({ action: "loginLeader", code });
-      if (res.ok) {
-        currentUser = { role: "LEADER", ...res.leader };
+      if (loginMode === "admin") {
+        const email = document.getElementById("adminEmail").value.trim();
+        const password = document.getElementById("adminPassword").value;
+        if (!email || !password) { msg.textContent = "أدخل الإيميل وكلمة المرور"; return; }
+        const { data, error } = await sb.auth.signInWithPassword({ email, password });
+        if (error) { msg.textContent = "خطأ في الدخول: " + error.message; return; }
+        currentUser = { role: "ADMIN", name: "غرفة المراقبة", email: data.user.email };
         localStorage.setItem("altasweeb_user", JSON.stringify(currentUser));
         startApp();
-      } else msg.textContent = res.message || "الرمز غير صحيح";
-    } catch (err) { msg.textContent = "خطأ بالاتصال: " + err.message; }
-    finally { btn.disabled = false; }
+      } else {
+        const code = document.getElementById("loginCode").value.trim();
+        if (!code) { msg.textContent = "أدخل الرمز أولاً"; return; }
+        const res = await api({ action: "loginLeader", code });
+        if (res.ok) {
+          currentUser = { role: "LEADER", ...res.leader };
+          localStorage.setItem("altasweeb_user", JSON.stringify(currentUser));
+          startApp();
+        } else {
+          msg.textContent = res.message || "الرمز غير صحيح أو تحتاج لتسجيل دخول مصرح";
+        }
+      }
+    } catch (err) {
+      msg.textContent = "خطأ بالاتصال: " + err.message;
+    } finally {
+      btn.disabled = false;
+    }
   }
 
-  function logout(msg) {
+  function openChangePassModal() {
+    document.getElementById("newAdminPass1").value = "";
+    document.getElementById("newAdminPass2").value = "";
+    document.getElementById("changePassModal").classList.remove("hidden");
+  }
+  function closeChangePassModal() { document.getElementById("changePassModal").classList.add("hidden"); }
+
+  async function confirmChangeAdminPass() {
+    const p1 = document.getElementById("newAdminPass1").value;
+    const p2 = document.getElementById("newAdminPass2").value;
+    if (p1.length < 6) return alert("كلمة المرور يجب أن تكون 6 أحرف/أرقام على الأقل");
+    if (p1 !== p2) return alert("كلمتا المرور غير متطابقتين");
+    const btn = document.getElementById("saveNewPassBtn");
+    btn.disabled = true; btn.textContent = "⏳ جاري الحفظ...";
+    try {
+      const { error } = await sb.auth.updateUser({ password: p1 });
+      if (error) return alert("تعذّر التغيير: " + error.message);
+      closeChangePassModal();
+      showToast("✅ تم تغيير كلمة مرور الأدمن بنجاح");
+    } finally {
+      btn.disabled = false; btn.textContent = "💾 حفظ كلمة المرور";
+    }
+  }
+
+  async function logout(msg) {
+    await sb.auth.signOut().catch(() => {});
     localStorage.removeItem("altasweeb_user");
     currentUser = null;
     clearInterval(pollTimer);
     document.getElementById("leaderView").classList.add("hidden");
     document.getElementById("adminView").classList.add("hidden");
     document.getElementById("logoutBtn").classList.add("hidden");
+    document.getElementById("changePassHeaderBtn").classList.add("hidden");
     document.getElementById("loginView").classList.remove("hidden");
     if (msg) document.getElementById("loginMsg").textContent = msg;
   }
@@ -931,8 +1062,10 @@
     document.getElementById("logoutBtn").classList.remove("hidden");
     if (currentUser.role === "ADMIN") {
       document.getElementById("adminView").classList.remove("hidden");
+      document.getElementById("changePassHeaderBtn").classList.remove("hidden");
     } else {
       document.getElementById("leaderView").classList.remove("hidden");
+      document.getElementById("changePassHeaderBtn").classList.add("hidden");
       document.getElementById("leaderNameDisplay").textContent = "مرحباً، " + currentUser.name;
       if (!document.querySelector("#driversContainer .driver-box")) addVehicleRow();
     }
@@ -1102,7 +1235,6 @@
     badge.className = "v-safety-badge badge " + (checked === all ? "b-approved" : "b-pending");
   }
 
-  // رفع متوازي بالكامل لكل صور كل المركبات والأقسام دفعة وحدة
   async function submitForApproval() {
     const btn = document.getElementById("submitApprovalBtn");
     const boxes = Array.from(document.querySelectorAll("#driversContainer .driver-box"));
@@ -1166,7 +1298,6 @@
 
       if (driverEntries.length === 0) throw new Error("أضف بيانات مركبة أو سائق واحد على الأقل!");
 
-      // تنفيذ كل عمليات الرفع بنفس الوقت
       await Promise.all(uploadTasks);
       driverEntries.forEach(d => {
         DOC_SECTIONS.forEach(sec => {
@@ -1270,7 +1401,6 @@
   }
   function closeEndTripModal() { document.getElementById("endTripModal").classList.add("hidden"); }
 
-  // رفع متوازي بالكامل لكل صور العودة دفعة وحدة
   async function submitEndTripWithDocs() {
     const tripId = document.getElementById("etTripId").value;
     const confirmed = document.getElementById("etDriversConfirm").checked;
@@ -1728,9 +1858,18 @@
     XLSX.writeFile(wb, onlySelected ? "AlTasweeb_Selected_Report.xlsx" : "AlTasweeb_Full_Report.xlsx");
   }
 
-  window.onload = () => {
+  window.onload = async () => {
+    const { data: { session } } = await sb.auth.getSession();
     const saved = localStorage.getItem("altasweeb_user");
-    if (saved) { currentUser = JSON.parse(saved); startApp(); }
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      if (parsed.role === "ADMIN" && !session) {
+        localStorage.removeItem("altasweeb_user");
+        return;
+      }
+      currentUser = parsed;
+      startApp();
+    }
   };
 </script>
 </body>
