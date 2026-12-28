@@ -1416,6 +1416,13 @@
     updateSelectedCountLabel();
   }
 
+  function getFullSafetyText(t) {
+    if (Array.isArray(t.missingSafety) && t.missingSafety.length > 0) {
+      return `نقص (${t.missingSafety.length}): ` + t.missingSafety.join("، ");
+    }
+    return t.safetySummary || "كاملة (34/34 بند)";
+  }
+
   function printTripPDF(tripId, mode = "both") {
     const t = cachedData.trips.find(x => x.tripId === tripId);
     if (!t) return;
@@ -1459,7 +1466,7 @@
         <table><thead><tr><th>اللوحة</th><th>السائقون</th><th>الهواتف</th><th>المسار</th></tr></thead><tbody>
           ${(t.drivers || []).map(d => `<tr><td>${d.plate}</td><td>${d.name}</td><td style="direction:ltr;">${d.phone}</td><td>${d.from} ← ${d.to}</td></tr>`).join("")}
         </tbody></table>
-        <table><tr><th>معدات السلامة (34 بنداً)</th><td>${t.safetySummary || "كاملة"}</td></tr></table>
+        <table><tr><th>معدات السلامة (34 بنداً)</th><td style="line-height:1.7;">${getFullSafetyText(t)}</td></tr></table>
         ${photosBlocks.length ? `<h4>📷 صور وتوثيق الانطلاق</h4><div class="grid">${photosBlocks.join("")}</div>` : ""}
       `;
     }
@@ -1572,7 +1579,7 @@
     const dataRows = targetTrips.map(t => [
       t.tripId, t.leaderName, t.status, t.drivers.length,
       t.drivers.map(d => `${d.name} [${d.plate}] (${d.from} -> ${d.to})`).join(" | "),
-      t.safetySummary || "كاملة",
+      getFullSafetyText(t),
       (t.changeLogs || []).map(c => `${c.reason || ""} ${c.note || ""}`.trim()).join(" | "),
       formatEnDate(t.createdAt), formatEnDate(t.startedAt), formatEnDate(t.endedAt)
     ]);
